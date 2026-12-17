@@ -4,6 +4,14 @@ struct GeneralSettingsView: View {
     @Bindable private var store = SettingsStore.shared
     @State private var launchAtLogin = SystemStatus.launchAtLogin
     @State private var loginError: String?
+    @State private var autoUpdate = UpdateService.shared.automaticallyChecks
+
+    private static var versionText: String {
+        let info = Bundle.main.infoDictionary
+        let short = info?["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info?["CFBundleVersion"] as? String ?? "?"
+        return "\(short) (\(build))"
+    }
 
     var body: some View {
         Form {
@@ -21,6 +29,12 @@ struct GeneralSettingsView: View {
                     Text("Settings stay reachable by right-clicking the open notch.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
+            }
+            Section("Updates") {
+                Toggle("Automatically check for updates", isOn: $autoUpdate)
+                    .onChange(of: autoUpdate) { _, on in UpdateService.shared.automaticallyChecks = on }
+                LabeledContent("Version", value: Self.versionText)
+                Button("Check for Updates…") { UpdateService.shared.checkForUpdates() }
             }
             Section("Screens") {
                 Picker("Show the notch on", selection: $store.settings.notchOnAllScreens) {

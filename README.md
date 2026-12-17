@@ -56,6 +56,7 @@ Corner rounding and shadow apply to the glass too. **Full Liquid Glass requires 
 1. ⬇️ Download the .zip file of the latest version from the [Releases page](https://github.com/Fonta-lab/FontaDynamicNotch/releases) and unzip it.
 2. 📂 Drag **FontaDynamicNotch.app** into your Applications folder.
 3. 🔓 The app is not notarized by Apple, so the first launch is blocked. Open it once, then go to **System Settings → Privacy & Security** and click **Open Anyway** (or right-click the app → Open).
+4. 🔄 That's the only manual install: from 0.5 on, the app updates itself (menu-bar icon → **Check for Updates…**, or Settings → General → Updates).
 
 ## 🔨 Build from source
 

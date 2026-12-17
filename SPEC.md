@@ -1,6 +1,6 @@
 # Fonta's Dynamic Notch — Product & Technical Spec
 
-Version 1.0 · 2026-11-10 · Personal-use macOS app (not for distribution)
+Version 1.0 · 2026-11-10 · Personal-use macOS app, shared on GitHub with Sparkle auto-updates since v0.5 (see RELEASING.md)
 
 Target machine: MacBook Air M5, macOS 27.2.1, plus optional external monitor(s).
 
@@ -36,7 +36,8 @@ Everything visual is customizable from a separate macOS-style Settings window: t
 | App Sandbox | **OFF**. Required for Spotify scripting, private frameworks and trashing arbitrary files. |
 | Hardened Runtime | ON, with entitlement `com.apple.security.automation.apple-events` |
 | Info.plist | `LSUIElement = YES` (no Dock icon); `NSAppleEventsUsageDescription` ("Used to show and control what's playing in Spotify.") |
-| Signing | Apple ID "Personal Team" (free) Apple Development certificate. **Do not use ad-hoc signing**: macOS ties permissions (Automation, Notifications) to the signature, and ad-hoc builds would re-prompt for permissions after every build [Likely]. |
+| Signing | Apple ID "Personal Team" (free) Apple Development certificate. **Do not use ad-hoc signing**: macOS ties permissions (Automation, Notifications) to the signature, and ad-hoc builds would re-prompt for permissions after every build [Likely]. Not notarized (needs paid Developer ID). |
+| Updates (v0.5) | Sparkle 2 via SPM. Feed `appcast.xml` on `main` (raw.githubusercontent), zips on GitHub Releases, EdDSA private key only in the release Mac's Keychain. Automatic checks on by default, toggle in Settings → General. Process in `RELEASING.md`. |
 | Version control | git, one commit per completed milestone step |
 | Launch at login | `SMAppService.mainApp.register()/unregister()` [Certain] |
 

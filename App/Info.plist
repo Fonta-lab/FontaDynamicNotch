@@ -24,5 +24,11 @@
 	<true/>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>Used to show and control what's playing in Spotify.</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUFeedURL</key>
+	<string>https://raw.githubusercontent.com/Fonta-lab/FontaDynamicNotch/main/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>6IDYnr6HG9mNdKpRL4Rs/8fDMBuEp+ZatHF3snncHLU=</string>
 </dict>
 </plist>

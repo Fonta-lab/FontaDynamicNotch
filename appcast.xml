@@ -1,0 +1,40 @@
+<?xml version="1.0" standalone="yes"?>
+<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+    <channel>
+        <title>FontaDynamicNotch</title>
+        <item>
+            <title>0.5</title>
+            <pubDate>Thu, 17 Dec 2026 14:41:42 +0100</pubDate>
+            <link>https://github.com/Fonta-lab/FontaDynamicNotch</link>
+            <sparkle:version>5</sparkle:version>
+            <sparkle:shortVersionString>0.5</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <description sparkle:format="markdown"><![CDATA[## ✨ What's new
+
+- **Automatic updates.** From this version on, the app updates itself: when a new version comes out, a window shows what's new and installs it with one click. No more downloading zips.
+- **Check for Updates…** in the menu-bar menu (and when you right-click the open notch).
+- New **Updates** section in Settings → General: turn automatic checks on or off, see your version, or check by hand.
+
+Your settings, themes, sounds and timers are kept across updates.
+
+## 💻 Requirements
+
+- A Mac with a notch: MacBook Pro 14"/16" (2021 or later) or MacBook Air M2 or later
+- macOS 14 Sonoma or later
+
+## 📦 Install
+
+This version has to be installed by hand once, because older versions can't update themselves:
+
+1. Quit Fonta's Dynamic Notch (menu-bar icon → Quit).
+2. Download **FontaDynamicNotch-0.5.zip** below and unzip it.
+3. Drag the app into **Applications**, replacing the old one.
+4. The first time, macOS may say it can't check the app: open **System Settings → Privacy & Security** and click **Open Anyway**.
+
+From now on, updates arrive by themselves.
+]]></description>
+            <enclosure url="https://github.com/Fonta-lab/FontaDynamicNotch/releases/download/v0.5/FontaDynamicNotch-0.5.zip" length="2277464" type="application/octet-stream" sparkle:edSignature="tD7i34z0PWljeWjOaM/VnzxM4ZsS4QSIGNF8LPWjOPxipWIKuv5ckdR/cHQGvMKcgvSNbb5BAr+WPvClTJSqBg=="/>
+        </item>
+    </channel>
+</rss>
