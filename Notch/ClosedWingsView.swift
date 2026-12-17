@@ -8,6 +8,7 @@ struct ClosedWingsView: View {
     let coverNamespace: Namespace.ID
     private var spotify: SpotifyService { .shared }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.notchFloating) private var floating
 
     var body: some View {
         let g = model.geometry
@@ -21,26 +22,27 @@ struct ClosedWingsView: View {
                 let side = max(12, h - 10)
                 let inset = (h - side) / 2
                 CoverImage(image: spotify.artwork, radius: theme.coverRadiusClosed)
-                    .frame(width: side, height: side)
+                    // Matched before the size is fixed, so the cover itself grows and shrinks
+                    // between this spot and the open cover (not just a box around it).
                     .modifier(CoverMatch(namespace: coverNamespace))
+                    .frame(width: side, height: side)
                     .position(x: left.minX + inset + side / 2, y: h / 2)
-                    .transition(.opacity)
+                    // With floating widgets the small cover stays fully visible while it shrinks
+                    // back from the big one, so the cover itself is seen going into the notch.
+                    .transition(floating ? .identity : .opacity)
             }
             switch model.rightWingContent {
             case .bars:
-                let count = min(8, max(3, settings.musicBarCount))
-                let barsW = CGFloat(count) * 5 - 2
-                let barsH = max(8, h - 16)
-                let inset = (h - barsH) / 2
-                MusicBarsView(count: count, speed: settings.musicBarSpeed, color: barColor(theme), playing: spotify.isPlaying,
+                let bars = WingLayout.bars(height: h, count: settings.musicBarCount)
+                MusicBarsView(count: bars.count, speed: settings.musicBarSpeed, color: barColor(theme), playing: spotify.isPlaying,
                               animated: !reduceMotion)
-                    .frame(width: barsW, height: barsH)
-                    .position(x: right.maxX - inset - barsW / 2, y: h / 2)
+                    .frame(width: bars.width, height: bars.height)
+                    .position(x: right.maxX - bars.inset - bars.width / 2, y: h / 2)
                     .transition(.opacity)
             case .time:
                 // The digits' visible height is the font's cap height, so that's what we measure from.
                 let inset = (h - ClosedTimeView.capHeight) / 2
-                ClosedTimeView(theme: theme)
+                ClosedTimeView(theme: theme) { model.closedTimeLength = $0 }
                     .frame(width: max(10, right.width - inset), height: h, alignment: .trailing)
                     .position(x: right.maxX - inset - (right.width - inset) / 2, y: h / 2)
                     .transition(.opacity)
@@ -60,27 +62,35 @@ struct ClosedWingsView: View {
 /// stopwatch (without centiseconds). Updates once a second, only while visible.
 struct ClosedTimeView: View {
     let theme: Theme
+    /// Reports the text's length when it changes, so the wing can resize.
+    var onLength: (Int) -> Void = { _ in }
     /// Title 3 (15 pt on macOS); its cap height is what the wing centres.
     static let capHeight = NSFont.systemFont(ofSize: NSFont.preferredFont(forTextStyle: .title3).pointSize,
                                              weight: .semibold).capHeight
-    private var timers: TimerStore { .shared }
-    private var stopwatch: StopwatchStore { .shared }
+    private static let font = NSFont.monospacedDigitSystemFont(
+        ofSize: NSFont.preferredFont(forTextStyle: .title3).pointSize, weight: .semibold)
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { ctx in
-            if let text = text(at: ctx.date) {
+            if let text = Self.text(at: ctx.date) {
                 Text(text)
                     .font(.title3.weight(.semibold).monospacedDigit())
                     .foregroundStyle(theme.primaryText)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .fixedSize()
+                    .onChange(of: text.count, initial: true) { _, n in onLength(n) }
             }
         }
     }
 
-    private func text(at date: Date) -> String? {
-        if let end = timers.runningEndDate { return TimeFormat.countdown(end.timeIntervalSince(date)) }
-        if stopwatch.isRunning { return StopwatchFormat.coarse(stopwatch.elapsed(at: date)) }
+    /// Width of the time as drawn (digits all have the same width).
+    static func textWidth(_ text: String) -> CGFloat {
+        ceil((text as NSString).size(withAttributes: [.font: font]).width)
+    }
+
+    @MainActor static func text(at date: Date) -> String? {
+        if let end = TimerStore.shared.runningEndDate { return TimeFormat.countdown(end.timeIntervalSince(date)) }
+        if StopwatchStore.shared.isRunning { return StopwatchFormat.coarse(StopwatchStore.shared.elapsed(at: date)) }
         return nil
     }
 }
@@ -116,5 +126,16 @@ struct CoverImage: View {
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+    }
+}
+
+/// Size of the music bars in the closed wing, shared by the wing's width and the drawing.
+enum WingLayout {
+    struct Bars { let count: Int; let width: CGFloat; let height: CGFloat; let inset: CGFloat }
+
+    static func bars(height h: CGFloat, count: Int) -> Bars {
+        let n = min(8, max(3, count))
+        let barsH = max(8, h - 16)
+        return Bars(count: n, width: CGFloat(n) * 5 - 2, height: barsH, inset: (h - barsH) / 2)
     }
 }

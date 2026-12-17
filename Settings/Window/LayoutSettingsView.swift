@@ -22,8 +22,6 @@ struct LayoutSettingsView: View {
                               format: { "\(Int($0)) pt" })
                 LabeledSlider(title: "Open height", value: $store.settings.openHeight, range: 150...280, step: 2,
                               format: { "\(Int($0)) pt" })
-                LabeledSlider(title: "Closed wing width", value: $store.settings.closedWingWidth, range: 28...64, step: 1,
-                              format: { "\(Int($0)) pt" })
             }
         }
     }

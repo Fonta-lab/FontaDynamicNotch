@@ -12,6 +12,10 @@ struct NotchSurfaceView: View {
     let artwork: RGBColor?
     /// System Settings › Accessibility › Display › Reduce transparency: glass becomes the solid look.
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    /// The theme's glass shade, resolved against the Mac's light/dark mode (set by NotchView).
+    @Environment(\.notchGlassScheme) private var glassScheme
+    /// "Floating widgets": open, there's no background panel at all.
+    @Environment(\.notchFloating) private var floating
 
     var body: some View {
         if theme.isGlass && !reduceTransparency {
@@ -43,31 +47,37 @@ struct NotchSurfaceView: View {
     // MARK: Glass
 
     /// Glass shows when open, and when closed only if the theme asks for it.
-    private var glassShown: Bool { isOpen || theme.glassWhenClosed }
+    private var glassShown: Bool { (isOpen && !floating) || (!isOpen && theme.glassWhenClosed) }
 
     private var glassSurface: some View {
         let tint = theme.glassTint(artwork: artwork)
+        let fullGlass = GlassSupport.isFullGlassAvailable
         return ZStack {
             // The theme's shadow, cut out under the shape so it doesn't darken the glass.
             OuterShadow(shape: shape, theme: theme)
-                .opacity(isOpen && theme.shadowEnabled ? 1 : 0)
+                .opacity(isOpen && !floating && theme.shadowEnabled ? 1 : 0)
             ZStack {
-                if #available(macOS 26, *), GlassSupport.isFullGlassAvailable {
-                    LiquidGlassSurface(shape: shape, glass: theme.glass())
-                } else {
-                    shape.fill(.ultraThinMaterial)   // macOS 14/15 fallback
+                ZStack {
+                    if #available(macOS 26, *), fullGlass {
+                        // Tinted by the system (v0.6), so its own edge highlights stay on top.
+                        LiquidGlassSurface(shape: shape, glass: theme.glass(tint: tint))
+                            // Light glass only when open: closed, it stays dark around the camera.
+                            .environment(\.colorScheme, isOpen ? glassScheme : .dark)
+                    } else {
+                        shape.fill(.ultraThinMaterial)   // macOS 14/15 fallback
+                    }
+                    // Legibility layer (keeps white text readable over bright windows), plus the
+                    // tint as a layer where there's no system glass.
+                    shape.fill(Color.black.opacity(theme.glassDimming))
+                    if !fullGlass, let tint { shape.fill(tint) }
                 }
-                // Legibility layer: keeps white text readable over bright windows and wallpapers.
-                shape.fill(Color.black.opacity(theme.glassDimming))
-                // Tint (custom colour or artwork colour) as our own layer, above the dimming so the
-                // dark layer doesn't swallow it. The system's Glass.tint was barely visible in the
-                // notch (dark look + dimming) and depends on the variant, so it isn't used.
-                if let tint { shape.fill(tint) }
+                // Clear ↔ Tinted: fading the frosted glass lets what's behind show through sharply.
+                .opacity(theme.glassLayerOpacity)
             }
-            .opacity(glassShown ? theme.glassLayerOpacity : 0)
+            .opacity(glassShown ? 1 : 0)
             // Closed without glass: black like the physical notch, fading into the glass as it opens.
             shape.fill(Color.black)
-                .opacity(glassShown ? 0 : 1)
+                .opacity(glassShown || (isOpen && floating) ? 0 : 1)
         }
     }
 }

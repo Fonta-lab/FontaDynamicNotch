@@ -9,10 +9,13 @@ struct FilesTabView: View {
     var body: some View {
         HStack(spacing: Spacing.m) {
             ShelfView(theme: theme)
+                .popIn(1)
             AirDropZone(theme: theme)
                 .frame(width: 92)
+                .popIn(2)
             TrashZone(theme: theme)
                 .frame(width: 92)
+                .popIn(3)
         }
     }
 }
@@ -25,8 +28,8 @@ struct ShelfView: View {
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: theme.panelRadius, style: .continuous)
-                .fill(theme.primaryText.opacity(targeted ? Highlight.selected : Highlight.panel))
+            NotchPanelBackground(shape: RoundedRectangle(cornerRadius: theme.panelRadius, style: .continuous),
+                                 tint: theme.primaryText, strength: targeted ? Highlight.selected : Highlight.panel)
             if shelf.items.isEmpty {
                 VStack(spacing: Spacing.s) {
                     Image(systemName: "tray.and.arrow.down").font(.title)
@@ -191,8 +194,8 @@ struct DropZoneBox: View {
         .foregroundStyle(theme.primaryText.opacity(targeted ? 1 : 0.75))
         .padding(Spacing.s)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(RoundedRectangle(cornerRadius: theme.panelRadius, style: .continuous)
-            .fill(theme.primaryText.opacity(targeted ? Highlight.selected : Highlight.panel)))
+        .background(NotchPanelBackground(shape: RoundedRectangle(cornerRadius: theme.panelRadius, style: .continuous),
+                                         tint: theme.primaryText, strength: targeted ? Highlight.selected : Highlight.panel))
         .overlay(RoundedRectangle(cornerRadius: theme.panelRadius, style: .continuous)
             .strokeBorder(theme.primaryText.opacity(targeted ? 0.5 : 0), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])))
         .scaleEffect(targeted ? 1.04 : 1)

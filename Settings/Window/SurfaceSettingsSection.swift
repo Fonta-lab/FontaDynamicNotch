@@ -12,6 +12,12 @@ struct SurfaceSettingsSection: View {
             }
             .pickerStyle(.segmented)
             if theme.isGlass {
+                Picker("Glass shade", selection: $theme.glassShade) {
+                    Text("Automatic").tag(GlassShade.automatic)
+                    Text("Light").tag(GlassShade.light)
+                    Text("Dark").tag(GlassShade.dark)
+                }
+                .pickerStyle(.segmented)
                 Picker("Glass", selection: $theme.glassVariant) {
                     Text("Regular").tag(GlassVariant.regular)
                     Text("Clear").tag(GlassVariant.clear)
@@ -45,6 +51,15 @@ struct SurfaceSettingsSection: View {
                               format: { "\(Int($0 * 100))%" })
                 LabeledSlider(title: "Darken for legibility", value: $theme.glassDimming, range: 0...0.7,
                               format: { "\(Int($0 * 100))%" })
+                Toggle(isOn: $theme.glassButtons) {
+                    Text("Control Center style")
+                    Text("Glass panels and buttons inside the notch, and bright glass edges.")
+                }
+                Toggle(isOn: $theme.floatingWidgets) {
+                    Text("Floating widgets")
+                    Text("When open, no background panel: the glass widgets float under the notch.")
+                }
+                .disabled(!theme.glassButtons)
                 Toggle("Glass also when closed", isOn: $theme.glassWhenClosed)
             }
         } header: {

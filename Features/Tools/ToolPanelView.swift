@@ -17,8 +17,8 @@ struct ToolPanelView: View {
         // If the selected tool was hidden in Settings, show the first visible one.
         let tool = visibleTools.contains(tools.selected) ? tools.selected : (visibleTools.first ?? .timer)
         ZStack {
-            RoundedRectangle(cornerRadius: theme.panelRadius, style: .continuous)
-                .fill(theme.primaryText.opacity(Highlight.panel))
+            NotchPanelBackground(shape: RoundedRectangle(cornerRadius: theme.panelRadius, style: .continuous),
+                                 tint: theme.primaryText)
             Group {
                 switch tool {
                 case .timer: TimerPanelView(theme: theme)

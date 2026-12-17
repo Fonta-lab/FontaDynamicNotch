@@ -35,6 +35,106 @@ extension Theme {
     func buttonRadius(height: CGFloat) -> CGFloat { min(buttonRadius, height / 2) }
 }
 
+extension EnvironmentValues {
+    /// True when the theme's "Glass buttons" applies: panels and filled buttons become Liquid Glass.
+    @Entry var notchGlassControls = false
+    /// Light or dark look of that glass (the theme's Glass shade).
+    @Entry var notchGlassScheme: ColorScheme = .dark
+    /// "Floating widgets": no background panel when open, the glass widgets float on their own.
+    @Entry var notchFloating = false
+}
+
+/// A soft shadow under a floating widget, drawn only outside its shape (glass is see-through).
+struct FloatingShadow<S: Shape>: View {
+    let shape: S
+
+    var body: some View {
+        shape
+            .fill(Color.black)
+            .shadow(color: .black.opacity(0.28), radius: 12, y: 5)
+            .mask {
+                Rectangle().padding(-40)
+                    .overlay { shape.fill(Color.black).blendMode(.destinationOut) }
+                    .compositingGroup()
+            }
+            .allowsHitTesting(false)
+    }
+}
+
+/// Apple-style pop-up for floating widgets: each one springs out from the top with a little bounce,
+/// one after the other (`index` sets the order). With Reduce Motion it's a short fade.
+struct PopIn: ViewModifier {
+    let index: Int
+    @Environment(\.notchFloating) private var floating
+    @State private var shown = false
+
+    func body(content: Content) -> some View {
+        let on = shown || !floating
+        content
+            .scaleEffect(on ? 1 : (Motion.reduceMotion ? 1 : 0.72), anchor: .top)
+            .offset(y: on || Motion.reduceMotion ? 0 : -10)
+            .opacity(on ? 1 : 0)
+            .onAppear {
+                guard floating, !shown else { return }
+                // The Open spring from Settings › Animations, one widget after the other.
+                let animation = Motion.reduceMotion
+                    ? Motion.reducedFade
+                    : SettingsStore.shared.settings.animations.open.animation.delay(0.035 * Double(index))
+                withAnimation(animation) { shown = true }
+            }
+    }
+}
+
+extension View {
+    func popIn(_ index: Int) -> some View { modifier(PopIn(index: index)) }
+}
+
+/// The bevelled edge of Control Center's glass tiles: a bright line along the top and bottom, a
+/// slightly dark band just inside it and a soft glow that gives the edge thickness. The public glass
+/// API draws a much flatter edge, so this is drawn on top (matched by eye against Control Center on
+/// macOS 27, v0.6).
+struct GlassBevel<S: InsettableShape>: View {
+    let shape: S
+
+    var body: some View {
+        ZStack {
+            shape.inset(by: 3).stroke(Color.white.opacity(0.12), lineWidth: 5).blur(radius: 3)
+            shape.inset(by: 1.5).stroke(Color.black.opacity(0.35), lineWidth: 1.2).blur(radius: 0.6)
+            shape.inset(by: 0.5).stroke(LinearGradient(stops: [
+                .init(color: .white.opacity(0.85), location: 0),
+                .init(color: .white.opacity(0.22), location: 0.28),
+                .init(color: .white.opacity(0.10), location: 0.6),
+                .init(color: .white.opacity(0.55), location: 1),
+            ], startPoint: .top, endPoint: .bottom), lineWidth: 1)
+        }
+        .clipShape(shape)
+        .allowsHitTesting(false)
+    }
+}
+
+/// Background of a panel or group inside the notch: Liquid Glass with "Glass buttons",
+/// otherwise the soft fill in the theme's text colour.
+struct NotchPanelBackground<S: InsettableShape>: View {
+    let shape: S
+    let tint: Color
+    var strength: Double = Highlight.panel
+    @Environment(\.notchGlassControls) private var glass
+    @Environment(\.notchGlassScheme) private var scheme
+    @Environment(\.notchFloating) private var floating
+
+    var body: some View {
+        if #available(macOS 26, *), glass {
+            // Floating widgets are clear glass (nothing behind them but the desktop), with a shadow.
+            Color.clear.glassEffect(floating ? .clear : .regular, in: shape)
+                .environment(\.colorScheme, scheme)
+                .overlay { GlassBevel(shape: shape) }
+                .background { if floating { FloatingShadow(shape: shape) } }
+        } else {
+            shape.fill(tint.opacity(strength))
+        }
+    }
+}
+
 /// Height of every button in the open notch's top bar.
 enum TopBarMetrics {
     static let itemHeight: CGFloat = 24

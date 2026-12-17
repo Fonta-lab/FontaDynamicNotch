@@ -4,6 +4,8 @@ import SwiftUI
 /// Redraws at most 30×/s and only while playing (it only exists while the notch is open).
 struct ProgressBar: View {
     let theme: Theme
+    /// iPhone look: thicker bar without a knob until hovered, small times, time left as "−m:ss".
+    var widgetStyle = false
     private var spotify: SpotifyService { .shared }
 
     @State private var dragFraction: Double?
@@ -13,8 +15,8 @@ struct ProgressBar: View {
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !spotify.isPlaying || dragFraction != nil)) { ctx in
             let pos = dragFraction.map { $0 * duration } ?? spotify.currentPosition(at: ctx.date)
             let fraction = duration > 0 ? min(1, max(0, pos / duration)) : 0
-            VStack(spacing: Spacing.xs) {
-                NotchSlider(value: fraction, theme: theme, label: "Song position", enabled: duration > 0,
+            VStack(spacing: widgetStyle ? 0 : Spacing.xs) {
+                NotchSlider(value: fraction, theme: widgetStyle ? theme.widgetSlider(height: 6) : theme, label: "Song position", enabled: duration > 0,
                             onChange: { dragFraction = $0 },
                             onEnd: { f in
                                 if duration > 0 { spotify.seek(to: f * duration) }
@@ -23,9 +25,9 @@ struct ProgressBar: View {
                 HStack {
                     Text(Self.format(pos))
                     Spacer()
-                    Text(Self.format(duration))
+                    Text(widgetStyle ? "−" + Self.format(max(0, duration - pos)) : Self.format(duration))
                 }
-                .font(.caption.weight(.medium).monospacedDigit())
+                .font((widgetStyle ? Font.caption2 : .caption).weight(.medium).monospacedDigit())
                 .foregroundStyle(theme.secondaryText)
             }
         }

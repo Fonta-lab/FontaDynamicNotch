@@ -215,7 +215,15 @@ final class SpotifyService {
     }
 
     func nextTrack() { send("tell application \"Spotify\" to next track") }
-    func previousTrack() { send("tell application \"Spotify\" to previous track") }
+    func previousTrack() {
+        // Past the first few seconds Spotify restarts the same song, and posts no notification for
+        // it: move the bar back now and read the real position right after.
+        if currentPosition() > 3 {
+            position = 0
+            positionDate = Date()
+        }
+        send("tell application \"Spotify\" to previous track", refreshAfter: true)
+    }
 
     func seek(to seconds: Double) {
         position = seconds

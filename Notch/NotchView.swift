@@ -5,6 +5,7 @@ struct NotchView: View {
     private var settings: AppSettings { SettingsStore.shared.settings }
     private var spotify: SpotifyService { .shared }
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Namespace private var coverNamespace
 
     var body: some View {
@@ -12,11 +13,14 @@ struct NotchView: View {
         let t = model.theme
         let open = model.isOpen
         let half = g.notchRect.width / 2
-        let left = open ? g.openRect.width / 2 : half + model.leftWingWidth
-        let right = open ? g.openRect.width / 2 : half + model.rightWingWidth
-        let height = open ? g.openRect.height : g.closedHeight
-        let topR = open ? min(t.topFilletRadius, NotchGeometry.margin) : 0
-        let bottomR = open ? t.openBottomRadius : t.closedBottomRadius
+        // Floating widgets: the notch itself doesn't grow when open (it goes back to the bare notch),
+        // only the widgets move, so no big rectangle shows while opening or closing.
+        let grows = open && !floating
+        let left = grows ? g.openRect.width / 2 : half + (open ? 0 : model.leftWingWidth)
+        let right = grows ? g.openRect.width / 2 : half + (open ? 0 : model.rightWingWidth)
+        let height = grows ? g.openRect.height : g.closedHeight
+        let topR = grows ? min(t.topFilletRadius, NotchGeometry.margin) : 0
+        let bottomR = grows ? t.openBottomRadius : t.closedBottomRadius
         let visible = open || model.wingsVisible || model.showsClosedShape
         // The panel is centred on the notch, so the shape's centre line is the notch centre.
         let shape = NotchShape(left: left, right: right, height: height, topRadius: topR, bottomRadius: bottomR)
@@ -29,6 +33,9 @@ struct NotchView: View {
             ZStack(alignment: .topLeading) {
                 if open {
                     OpenContentView(model: model, settings: settings, coverNamespace: coverNamespace)
+                        // On light glass, icons and text get a soft shadow so they look pressed
+                        // into the glass, like Control Center (and stay readable on bright glass).
+                        .shadow(color: .black.opacity(glassControls ? 0.3 : 0), radius: 1.5, y: 1)
                         .frame(width: g.openRect.width, height: g.openRect.height)
                         .offset(x: g.openRect.minX)
                         .transition(contentTransition)
@@ -38,7 +45,8 @@ struct NotchView: View {
                 }
             }
             .frame(width: g.panelFrame.width, height: g.panelFrame.height, alignment: .topLeading)
-            .clipShape(shape)
+            // Floating widgets aren't inside a shape, so they (and their shadows) aren't clipped.
+            .clipShape(floating ? AnyShape(Rectangle()) : AnyShape(shape))
         }
         .opacity(visible ? 1 : 0)
         .animation(settings.animations.wings.animation, value: WingKey(left: model.leftWingWidth, right: model.rightWingWidth))
@@ -48,11 +56,22 @@ struct NotchView: View {
         .frame(width: g.panelFrame.width, height: g.panelFrame.height, alignment: .topLeading)
         // Glass and materials use their dark look, made for white text (same look as the black notch).
         .environment(\.colorScheme, t.isGlass ? .dark : colorScheme)
+        .environment(\.notchGlassControls, glassControls)
+        .environment(\.notchGlassScheme, t.glassColorScheme(system: colorScheme))
+        .environment(\.notchFloating, floating)
         .environment(\.notchPointer, model.pointer)
         .environment(\.notchActions, NotchActions(
             setCloseBlocker: { [model] blocker, on in model.blockerHandler?(blocker, on) },
             dismissToken: model.dismissToken))
     }
+
+    /// "Control Center style": glass tiles and buttons, and icons that look pressed into the glass.
+    private var glassControls: Bool {
+        let t = model.theme
+        return t.isGlass && t.glassButtons && GlassSupport.isFullGlassAvailable && !reduceTransparency
+    }
+
+    private var floating: Bool { glassControls && model.theme.floatingWidgets }
 
     private struct WingKey: Equatable { let left: CGFloat; let right: CGFloat }
 
@@ -60,6 +79,13 @@ struct NotchView: View {
     /// top; on close the content fades out quickly, before the shape has shrunk around it.
     private var contentTransition: AnyTransition {
         if Motion.reduceMotion { return .opacity }
+        if floating {
+            // Each widget springs out on its own (PopIn); closing, they all shrink back into the notch.
+            return .asymmetric(
+                insertion: .identity,
+                removal: .opacity.combined(with: .scale(scale: 0.6, anchor: .top))
+                    .animation(settings.animations.close.animation))
+        }
         return .asymmetric(
             insertion: .opacity.combined(with: .scale(scale: 0.95, anchor: .top))
                 .animation(settings.animations.open.animation.delay(Motion.contentDelay)),
@@ -73,6 +99,7 @@ struct OpenContentView: View {
     let model: NotchViewModel
     let settings: AppSettings
     let coverNamespace: Namespace.ID
+    @Environment(\.notchGlassControls) private var glassControls
     private var alarm: AlarmService { .shared }
 
     var body: some View {
@@ -86,6 +113,13 @@ struct OpenContentView: View {
             Group {
                 if alarm.isRinging {
                     AlarmView(theme: theme)
+                        .background {
+                            NotchPanelBackground(shape: RoundedRectangle(cornerRadius: theme.panelRadius + 6,
+                                                                         style: .continuous),
+                                                 tint: theme.primaryText, strength: 0)
+                                .padding(-6)
+                        }
+                        .popIn(1)
                         .transition(.opacity)
                 } else if model.tab == .files {
                     FilesTabView(theme: theme)
@@ -94,11 +128,24 @@ struct OpenContentView: View {
                     // Music block centred vertically against the (full-height) tool panel.
                     HStack(alignment: .center, spacing: Spacing.m) {
                         MediaPanelView(theme: theme, settings: settings, coverNamespace: coverNamespace)
+                            // With glass tiles the music sits in its own tile, like Control Center's
+                            // music tile, padded so the cover's corner is concentric with the tile's.
+                            .padding(glassControls ? MusicTile.inset : 0)
+                            .frame(maxHeight: .infinity)   // same height as the tool panel
+                            // The tile and the controls pop in; the cover doesn't, it grows out of the
+                            // small cover beside the closed notch (see MediaPanelView).
+                            .background {
+                                NotchPanelBackground(shape: RoundedRectangle(cornerRadius: theme.panelRadius,
+                                                                             style: .continuous),
+                                                     tint: theme.primaryText, strength: 0)
+                                    .popIn(1)
+                            }
                         // Hidden when every tool is turned off in Settings › Layout & Modules.
                         if !settings.visibleTools.isEmpty {
                             ToolPanelView(theme: theme, spring: settings.animations.tabSwitch.animation,
                                           visibleTools: settings.visibleTools)
                                 .frame(width: 172)
+                                .popIn(2)
                         }
                     }
                     .transition(.opacity)
@@ -106,7 +153,8 @@ struct OpenContentView: View {
             }
             .padding(.horizontal, Spacing.l)   // same leading edge as the top bar
             .padding(.top, Spacing.s)
-            .padding(.bottom, Spacing.l)
+            // Glass tiles need their inner padding: they take some of the bottom margin instead.
+            .padding(.bottom, glassControls ? Spacing.s : Spacing.l)
         }
     }
 }
@@ -145,4 +193,9 @@ struct DebugOverlayView: View {
             .frame(width: r.width, height: r.height)
             .offset(x: r.minX, y: r.minY)
     }
+}
+
+/// The music tile's inner padding with glass tiles.
+enum MusicTile {
+    static let inset: CGFloat = 6
 }

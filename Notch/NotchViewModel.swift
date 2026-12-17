@@ -52,13 +52,26 @@ final class NotchViewModel {
         return SpotifyService.shared.isMusicActive ? .bars : .none
     }
 
-    var leftWingWidth: CGFloat { SpotifyService.shared.isMusicActive ? geometry.wingWidth : 0 }
+    /// Number of characters of the time in the closed wing ("9:59" → 4); set by the wing itself, so
+    /// the wing resizes when the time gets shorter or longer.
+    var closedTimeLength = 0
 
+    /// As wide as the notch is tall: the square cover sits the same distance from every side.
+    var leftWingWidth: CGFloat { SpotifyService.shared.isMusicActive ? geometry.closedHeight : 0 }
+
+    /// Fits what it shows, with the same gap on its sides as above and below.
     var rightWingWidth: CGFloat {
+        let h = geometry.closedHeight
         switch rightWingContent {
-        case .none: 0
-        case .bars: geometry.wingWidth
-        case .time: max(geometry.wingWidth, NotchGeometry.timeWingWidth)
+        case .none:
+            return 0
+        case .bars:
+            let bars = WingLayout.bars(height: h, count: SettingsStore.shared.settings.musicBarCount)
+            return bars.width + bars.inset * 2
+        case .time:
+            _ = closedTimeLength   // re-measure when the length changes
+            let inset = (h - ClosedTimeView.capHeight) / 2
+            return ClosedTimeView.textWidth(ClosedTimeView.text(at: Date()) ?? "0:00") + inset * 2
         }
     }
 

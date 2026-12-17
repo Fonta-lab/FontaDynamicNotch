@@ -3,6 +3,7 @@ import SwiftUI
 /// Top-bar brightness button. Hovering expands it sideways into a slider capsule (the neighbours
 /// slide aside); leaving collapses it, unless a drag is still going on.
 struct BrightnessControl: View {
+    @Environment(\.notchGlassControls) private var glass
     let kind: BrightnessService.Kind
     let theme: Theme
     let spring: Animation
@@ -30,7 +31,8 @@ struct BrightnessControl: View {
         .padding(.leading, Spacing.xs)
         .padding(.trailing, expanded ? Spacing.s : Spacing.xs)
         .frame(height: TopBarMetrics.itemHeight)
-        .background(Capsule().fill(theme.primaryText.opacity(expanded ? Highlight.hover : 0)))
+        // On glass the pill around it is the background already; a fill on top showed as a white haze.
+        .background(Capsule().fill(theme.primaryText.opacity(expanded && !glass ? Highlight.hover : 0)))
         .contentShape(Capsule())
         .notchHover { inside in
             hovering = inside

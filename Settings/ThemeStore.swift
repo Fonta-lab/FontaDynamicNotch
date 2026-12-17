@@ -29,16 +29,43 @@ final class ThemeStore {
     }
 
     func load() async {
-        let themes = await Task.detached(priority: .userInitiated) { () -> [Theme] in
+        let (themes, upgraded) = await Task.detached(priority: .userInitiated) { () -> ([Theme], [Theme]) in
             let fm = FileManager.default
-            guard let files = try? fm.contentsOfDirectory(at: Self.folder, includingPropertiesForKeys: nil) else { return [] }
-            return files.filter { $0.pathExtension == "json" }.compactMap { url in
-                guard let data = try? Data(contentsOf: url) else { return nil }
-                return try? JSONDecoder().decode(Theme.self, from: data)
+            guard let files = try? fm.contentsOfDirectory(at: Self.folder, includingPropertiesForKeys: nil) else { return ([], []) }
+            var upgraded: [Theme] = []
+            let themes = files.filter { $0.pathExtension == "json" }.compactMap { url -> Theme? in
+                guard let data = try? Data(contentsOf: url),
+                      var theme = try? JSONDecoder().decode(Theme.self, from: data) else { return nil }
+                if Self.upgradeEditedDefaultToV06(&theme, data: data) {
+                    // Keep the old file, so the v0.5 look can be brought back by hand.
+                    try? data.write(to: url.deletingPathExtension().appendingPathExtension("v0.5-backup.json.bak"))
+                    upgraded.append(theme)
+                }
+                return theme
             }
+            return (themes, upgraded)
         }.value
+        upgraded.forEach(save)
         builtInEdits = Dictionary(themes.filter(\.isBuiltIn).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         userThemes = themes.filter { !$0.isBuiltIn }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    /// v0.6 redesigned the Liquid Glass look (light glass like Control Center, glass buttons, no shade).
+    /// An edited Default theme saved before v0.6 (no `glassShade` key) gets the new look once;
+    /// its colours, sizes, corners and other choices stay as they were. User themes are never changed.
+    nonisolated private static func upgradeEditedDefaultToV06(_ theme: inout Theme, data: Data) -> Bool {
+        guard theme.id == Theme.defaultID, theme.isGlass,
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              json["glassShade"] == nil else { return false }
+        let v06 = Theme.default
+        theme.glassButtons = v06.glassButtons
+        theme.floatingWidgets = v06.floatingWidgets
+        theme.glassShade = v06.glassShade
+        theme.glassVariant = v06.glassVariant
+        theme.glassDimming = v06.glassDimming
+        theme.glassOpacity = v06.glassOpacity
+        theme.glassTintIntensity = min(theme.glassTintIntensity, v06.glassTintIntensity)
+        return true
     }
 
     // MARK: Editing

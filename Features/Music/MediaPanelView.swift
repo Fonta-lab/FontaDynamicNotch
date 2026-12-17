@@ -10,37 +10,22 @@ struct MediaPanelView: View {
     private var spotify: SpotifyService { .shared }
 
     @Environment(\.notchActions) private var actions
+    /// With "Control Center style" glass the music is laid out like the iPhone's player widget.
+    @Environment(\.notchGlassControls) private var widgetStyle
     @State private var showDevices = false
 
-    private let side: CGFloat = 112
+    /// Cover size in the classic layout; with the widget layout the cover fills the widget's height.
+    private static let classicSide: CGFloat = 112
 
     var body: some View {
-        HStack(alignment: .top, spacing: Spacing.m) {
-            CoverImage(image: spotify.track != nil && spotify.isRunning ? spotify.artwork : nil, radius: theme.coverRadiusOpen)
-                .frame(width: side, height: side)
-                .modifier(CoverMatch(namespace: coverNamespace))
-
-            VStack(alignment: .leading, spacing: 0) {
-                VolumeRow(theme: theme, showDevices: $showDevices)
-                    .frame(height: 18)
-                Spacer(minLength: 2)
-                mainContent
+        Group {
+            if widgetStyle {
+                // Cover as tall as the widget's content, so it sits the same distance from the widget's
+                // left, top and bottom edges.
+                GeometryReader { geo in layout(side: geo.size.height) }
+            } else {
+                layout(side: Self.classicSide)
             }
-            .frame(height: side)
-            .overlay(alignment: .top) {
-                if showDevices {
-                    ZStack(alignment: .top) {
-                        // Clicking anywhere else in this column closes the list.
-                        Color.black.opacity(0.001)
-                            .contentShape(Rectangle())
-                            .onTapGesture { showDevices = false }
-                        OutputDeviceList(theme: theme) { showDevices = false }
-                    }
-                    .padding(.top, 22)
-                    .transition(.opacity.combined(with: .scale(scale: 0.95, anchor: .top)))
-                }
-            }
-            .animation(Motion.change, value: showDevices)
         }
         .onChange(of: showDevices) { _, open in actions.setCloseBlocker(.outputList, open) }
         .onChange(of: actions.dismissToken) { showDevices = false }
@@ -56,6 +41,52 @@ struct MediaPanelView: View {
         }
     }
 
+    private func layout(side: CGFloat) -> some View {
+        HStack(alignment: .top, spacing: Spacing.m) {
+            CoverImage(image: spotify.track != nil && spotify.isRunning ? spotify.artwork : nil, radius: theme.coverRadiusOpen)
+                .modifier(CoverMatch(namespace: coverNamespace))
+                .frame(width: side, height: side)
+
+            Group {
+                if widgetStyle {
+                    // iPhone layout: title and device button on top, big controls, progress,
+                    // then a smaller volume bar at the bottom.
+                    VStack(alignment: .leading, spacing: Spacing.xxs) {
+                        mainContent
+                        WidgetVolumeRow(theme: theme)
+                    }
+                    .overlay(alignment: .topTrailing) {
+                        DeviceCircleButton(theme: theme, showDevices: $showDevices)
+                    }
+                } else {
+                    VStack(alignment: .leading, spacing: 0) {
+                        VolumeRow(theme: theme, showDevices: $showDevices)
+                            .frame(height: 18)
+                        Spacer(minLength: 2)
+                        mainContent
+                    }
+                }
+            }
+            .frame(height: side)
+            .popIn(1)   // with floating widgets; the cover is left out so it can grow from the small one
+            .overlay(alignment: .top) {
+                if showDevices {
+                    ZStack(alignment: .top) {
+                        // Clicking anywhere else in this column closes the list.
+                        Color.black.opacity(0.001)
+                            .contentShape(Rectangle())
+                            .onTapGesture { showDevices = false }
+                        OutputDeviceList(theme: theme, onPick: { showDevices = false },
+                                         onClickOutside: { showDevices = false })
+                    }
+                    .padding(.top, widgetStyle ? DeviceCircleButton.size + Spacing.xs : 22)
+                    .transition(.opacity.combined(with: .scale(scale: 0.95, anchor: .top)))
+                }
+            }
+            .animation(Motion.change, value: showDevices)
+        }
+    }
+
     @ViewBuilder private var mainContent: some View {
         if !spotify.isRunning {
             message("Spotify isn't open", button: "Open Spotify") { spotify.openSpotify() }
@@ -68,7 +99,39 @@ struct MediaPanelView: View {
         }
     }
 
-    private func nowPlaying(_ track: SpotifyTrack) -> some View {
+    @ViewBuilder private func nowPlaying(_ track: SpotifyTrack) -> some View {
+        if widgetStyle { widgetNowPlaying(track) } else { classicNowPlaying(track) }
+    }
+
+    /// iPhone player layout (the volume bar and device button are added around it).
+    private func widgetNowPlaying(_ track: SpotifyTrack) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                MarqueeText(text: track.name.isEmpty ? "Unknown" : track.name,
+                            font: .title3.weight(.semibold), color: theme.primaryText,
+                            enabled: settings.marqueeEnabled)
+                MarqueeText(text: track.artist, font: .callout, color: theme.secondaryText,
+                            enabled: settings.marqueeEnabled)
+            }
+            .padding(.top, -2)
+            .padding(.trailing, DeviceCircleButton.size + Spacing.s)   // room for the device button
+            Spacer(minLength: 0)
+            HStack(spacing: 0) {
+                // Sizes follow Settings › Appearance › Icon size › Music controls.
+                let c = theme.controlIconSize
+                control("shuffle", "Shuffle", active: spotify.shuffling, size: (c * 0.62).rounded()) { spotify.toggleShuffle() }
+                control("backward.fill", "Previous track", size: c) { spotify.previousTrack() }
+                control(spotify.isPlaying ? "pause.fill" : "play.fill", spotify.isPlaying ? "Pause" : "Play",
+                        size: (c * 1.3).rounded()) { spotify.playPause() }
+                control("forward.fill", "Next track", size: c) { spotify.nextTrack() }
+                control("repeat", "Repeat", active: spotify.repeating, size: (c * 0.62).rounded()) { spotify.toggleRepeat() }
+            }
+            Spacer(minLength: 0)
+            ProgressBar(theme: theme, widgetStyle: true)
+        }
+    }
+
+    private func classicNowPlaying(_ track: SpotifyTrack) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             MarqueeText(text: track.name.isEmpty ? "Unknown" : track.name,
                         font: .body.weight(.semibold), color: theme.primaryText,
@@ -152,20 +215,35 @@ private struct NotchButtonBody: View {
     let padded: Bool
     let tint: Color
     @State private var hovering = false
+    @Environment(\.notchGlassControls) private var glass
+    @Environment(\.notchGlassScheme) private var glassScheme
 
     var body: some View {
         configuration.label
             .padding(.horizontal, filled && padded ? Spacing.m : 0)
             .padding(.vertical, filled && padded ? Spacing.xs : 0)
-            .background(
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .fill(tint.opacity(fill))
-            )
+            .background { background }
             .scaleEffect(configuration.isPressed ? 0.94 : 1)
             .contentShape(Rectangle())
             .notchHover { hovering = $0 }
             .animation(Motion.feedback, value: hovering)
             .animation(Motion.feedback, value: configuration.isPressed)
+    }
+
+    /// Filled buttons are Liquid Glass with "Glass buttons" (macOS 26); hover/press still add a soft
+    /// highlight on top so the feedback matches the other buttons.
+    @ViewBuilder private var background: some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        if #available(macOS 26, *), glass, filled {
+            ZStack {
+                Color.clear.glassEffect(.regular.interactive(), in: shape)
+                    .environment(\.colorScheme, glassScheme)
+                shape.fill(tint.opacity(fill - Highlight.filled))
+                GlassBevel(shape: shape)
+            }
+        } else {
+            shape.fill(tint.opacity(fill))
+        }
     }
 
     private var fill: Double {

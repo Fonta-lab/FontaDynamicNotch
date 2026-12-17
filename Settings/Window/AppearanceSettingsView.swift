@@ -96,8 +96,6 @@ struct ThemeEditorSections: View {
                           format: { "\(Int($0 * 100))%" })
         }
         Section("Corner rounding") {
-            radius("Top corners (into the menu bar)", \.topFilletRadius, 0...24)
-            radius("Open notch bottom corners", \.openBottomRadius, 0...48)
             radius("Closed notch bottom corners", \.closedBottomRadius, 0...16)
             radius("Album cover (open)", \.coverRadiusOpen, 0...40)
             radius("Album cover (closed)", \.coverRadiusClosed, 0...12)

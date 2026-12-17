@@ -49,7 +49,11 @@ struct VolumeRow: View {
 struct OutputDeviceList: View {
     let theme: Theme
     let onPick: () -> Void
+    /// Called on any click outside the list (closes it).
+    var onClickOutside: (() -> Void)? = nil
     private var audio: AudioService { .shared }
+    @Environment(\.notchGlassControls) private var glass
+    @State private var clickMonitors: [Any] = []
 
     var body: some View {
         ScrollView(.vertical, showsIndicators: false) {
@@ -81,13 +85,37 @@ struct OutputDeviceList: View {
         }
         .frame(maxHeight: 88)
         .fixedSize(horizontal: false, vertical: true)
-        .background(
+        .background {
             // Rows sit Spacing.xs in, so the list's corner is the rows' corner plus that gap.
-            RoundedRectangle(cornerRadius: theme.buttonRadius(height: 24) + Spacing.xs, style: .continuous)
-                .fill(Color.black.opacity(0.88))
-                .overlay(RoundedRectangle(cornerRadius: theme.buttonRadius(height: 24) + Spacing.xs, style: .continuous)
-                    .stroke(theme.primaryText.opacity(Highlight.hover), lineWidth: 1))
-        )
-        .shadow(color: .black.opacity(0.4), radius: 8, y: 3)
+            let shape = RoundedRectangle(cornerRadius: theme.buttonRadius(height: 24) + Spacing.xs, style: .continuous)
+            if glass {
+                NotchPanelBackground(shape: shape, tint: theme.primaryText, strength: 0)
+            } else {
+                shape.fill(Color.black.opacity(0.88))
+                    .overlay(shape.stroke(theme.primaryText.opacity(Highlight.hover), lineWidth: 1))
+            }
+        }
+        .shadow(color: .black.opacity(glass ? 0.25 : 0.4), radius: 8, y: 3)
+        .onAppear { startClickMonitor() }
+        .onDisappear { stopClickMonitor() }
+    }
+
+    /// Any click closes the list: one on a row picks first (the close runs after the click is handled),
+    /// one on the device button just toggles it shut. Only installed while the list is shown.
+    private func startClickMonitor() {
+        guard let onClickOutside, clickMonitors.isEmpty else { return }
+        let close = { DispatchQueue.main.async { onClickOutside() } }
+        if let local = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown], handler: { event in
+            close()
+            return event
+        }) { clickMonitors.append(local) }
+        if let global = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown], handler: { _ in close() }) {
+            clickMonitors.append(global)
+        }
+    }
+
+    private func stopClickMonitor() {
+        clickMonitors.forEach(NSEvent.removeMonitor)
+        clickMonitors = []
     }
 }

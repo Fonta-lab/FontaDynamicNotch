@@ -35,6 +35,8 @@ enum SliderFillStyle: String, Codable, CaseIterable, Sendable { case solid, artw
 enum SurfaceStyle: String, Codable, CaseIterable, Sendable { case solid, liquidGlass }
 /// Liquid Glass variant: `regular` adapts to what's behind it; `clear` is more see-through.
 enum GlassVariant: String, Codable, CaseIterable, Sendable { case regular, clear }
+/// Light or dark glass, or following the Mac's appearance like Control Center does (v0.6).
+enum GlassShade: String, Codable, CaseIterable, Sendable { case automatic, light, dark }
 
 /// A visual theme (SPEC §10.2). "Default" is built in and read-only; user themes are saved as
 /// themes/<id>.json. Every key decodes with a default, so old or hand-edited files still load.
@@ -100,6 +102,13 @@ struct Theme: Codable, Equatable, Identifiable, Sendable {
     var glassDimming: Double = 0.1
     /// Glass in the closed state too. Off: closed stays black like the physical notch.
     var glassWhenClosed = false
+    /// Panels and filled buttons inside the open notch are glass too (like Control Center), v0.6.
+    /// Off keeps the soft flat highlights.
+    var glassButtons = false
+    /// With "Control Center style": the open notch has no background panel, only its glass widgets
+    /// floating under the notch (v0.6).
+    var floatingWidgets = false
+    var glassShade: GlassShade = .dark
 
     /// The built-in Default theme. Since v0.3 these are the user's own settings (Liquid Glass).
     /// `Theme()` keeps the original v0.2 values: they're the fallback for keys missing from a theme
@@ -115,11 +124,14 @@ struct Theme: Codable, Equatable, Identifiable, Sendable {
         t.sliderTrackColor = CodableColor(r: 0.57, g: 0.57, b: 0.57)
         t.surfaceStyle = .liquidGlass
         t.glassVariant = .clear
-        t.glassOpacity = 0.72
-        t.glassDimming = 0.44
+        t.glassOpacity = 1
+        t.glassDimming = 0
+        t.glassButtons = true
+        t.floatingWidgets = true
+        t.glassShade = .automatic
         t.glassTintEnabled = false
         t.glassTintColor = CodableColor(r: 0.02, g: 0.008, b: 0.004)
-        t.glassTintIntensity = 0.4
+        t.glassTintIntensity = 0.25
         t.glassWhenClosed = true
         return t
     }()
@@ -183,5 +195,8 @@ struct Theme: Codable, Equatable, Identifiable, Sendable {
         glassDimming = v(.glassDimming, d.glassDimming)
         glassOpacity = v(.glassOpacity, d.glassOpacity)
         glassWhenClosed = v(.glassWhenClosed, d.glassWhenClosed)
+        glassButtons = v(.glassButtons, d.glassButtons)
+        floatingWidgets = v(.floatingWidgets, d.floatingWidgets)
+        glassShade = v(.glassShade, d.glassShade)
     }
 }
