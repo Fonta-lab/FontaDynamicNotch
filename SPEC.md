@@ -151,7 +151,8 @@ Do **not** close while:
  ╰────────────────────────────────────────────────────────────────────────────╯
 ```
 
-- Default open size: **604 × 176 pt** including the top bar (the user's own setting, made the default in v0.4; 600 × 190 before). Configurable.
+- Default open size: **640 × 176 pt** including the top bar (the user's own setting, made the default in v0.6; 604 × 176 in v0.4–0.5, 600 × 190 before). Configurable.
+- **Floating widgets (v0.6, default theme):** with a Liquid Glass theme, "Control Center style" and "Floating widgets" on, the open notch has no background shape at all: the top-bar groups sit in two glass pills (outer edges aligned with the widgets below) and the music and tool panels are separate clear-glass tiles with a Control Center-style bevel and a soft shadow. The notch shape itself never grows: opening, the widgets spring out of the notch one after the other (Open spring) and the cover grows out of the closed cover; closing, they shrink back (Close spring). The music tile uses an iPhone-player layout: cover as tall as the tile (same gap left, top and bottom), title/artist with a round glass output-device button, big previous/play/next (size from "Music controls" icon size; shuffle/repeat smaller), a thicker progress bar with time left as "−m:ss", and a smaller volume bar at the bottom.
 - Top corners have **outward concave fillets** that merge into the menu bar (as in the drawing). Bottom corners are rounded.
 - **Top bar left group** (left of the real notch), default order: Home/Files toggle (Boring-Notch style pair of icons), Screen brightness, Keyboard brightness.
 - **Top bar right group** (right of the real notch), default order: Timer, Stopwatch, Counter. The selected tool is highlighted; clicking selects which tool the right panel shows.
@@ -163,7 +164,8 @@ Do **not** close while:
 - No artwork / nothing playing: background = theme's fallback color (default **pure black**).
 - Outer shadow under the open notch: theme setting (default black, opacity 0.35, radius 12, y-offset 4 [Guess]), similar to Boring Notch's faint shadow.
 - Closed state is always pure black (no tint), so it blends with the notch. Exception (v0.3): a Liquid Glass theme with "Glass also when closed" on.
-- **Liquid Glass surface (v0.3, user request):** a theme's `surfaceStyle` can be `liquidGlass`. On macOS 26+ the notch shape is drawn with `glassEffect` inside a `GlassEffectContainer` (stable `glassEffectID`), its shape animated with the open/close springs; macOS 14/15 fall back to `.ultraThinMaterial`. Options: variant regular/clear, tint (none or colour + intensity; the artwork colour wins while music plays if "Use artwork colour" is on), dimming layer for legibility, glass when closed (default off). Inside the notch the colour scheme is forced to dark. Inner buttons keep their soft highlights (no glass on glass).
+- **Closed wings (v0.6):** sized by their content, no width setting. Left wing = as wide as the closed notch is tall, so the cover has the same gap on every side; right wing = the bars or the time plus the same gap on both sides (resizes as the time gets longer or shorter).
+- **Liquid Glass surface (v0.3, user request):** a theme's `surfaceStyle` can be `liquidGlass`. On macOS 26+ the notch shape is drawn with `glassEffect` inside a `GlassEffectContainer` (stable `glassEffectID`), its shape animated with the open/close springs; macOS 14/15 fall back to `.ultraThinMaterial`. Options: variant regular/clear, tint (none or colour + intensity; the artwork colour wins while music plays if "Use artwork colour" is on), dimming layer for legibility, glass when closed (default off). Inside the notch the colour scheme is forced to dark. Inner buttons keep their soft highlights (no glass on glass) unless "Control Center style" is on (v0.6): then panels and filled buttons are glass with a bright bevelled edge, the glass shade can be Automatic (follows the Mac's light/dark mode), Light or Dark, and icons get a soft shadow. The output-device list is glass too, and any click outside it closes it.
 - Text/icons stay legible: the dominant color is darkened until white text passes a contrast ratio of 4.5:1 (setting "Max background brightness").
 
 ---
@@ -275,22 +277,18 @@ Modelled on Boring Notch's shelf.
 
 ## 9. Animations
 
-All springs use SwiftUI springs, exposed in Settings with **full parameters**:
-- Simple mode: `duration`, `bounce`.
-- Advanced mode: `response`, `dampingFraction`, `blendDuration`.
+All springs use SwiftUI springs. Since v0.6 Settings shows only **Open** and **Close**, each with `duration`, `bounce` and "Reset to default" (the advanced editor and the preview were removed at the user's request). The other springs keep their values without settings. Open and Close drive the shape, the cover and (with floating widgets) the widgets.
 
-Separate spring per animation, each with a live **Preview** button and "Reset to default":
-
-| Animation | Default (response / damping); since v0.4 the user's own tuning |
+| Animation | Default (response / damping); since v0.6 the user's own tuning |
 |---|---|
-| Open | 0.47 / 0.78 |
-| Close | 0.35 / 0.90 |
+| Open | 0.40 / 0.78 |
+| Close | 0.30 / 0.90 |
 | Closed wings appear/disappear | 0.40 / 0.80 |
 | Brightness slider expand/collapse | 0.12 / 1.5 |
 | Tab switch (Home ↔ Files, tool switch) | 0.35 / 0.90 |
 | Alarm auto-open | 0.32 / 0.65 |
 
-Also configurable: hover-open delay (default 0.10 s) and close delay (default 0 s).
+Also configurable: hover-open delay (default 0.08 s since v0.6) and close delay (default 0 s).
 
 **Brightness controls (top bar):** hovering the screen-brightness or keyboard-brightness icon expands it horizontally into a slider capsule (neighbouring icons slide aside); leaving collapses it.
 
@@ -303,13 +301,13 @@ A macOS-style window (SwiftUI, sidebar navigation like System Settings). Changes
 1. **General:** launch at login (toggle), show notch on all screens / main display only, show fake notch when idle, menu-bar icon on/off, hover-open delay, close delay, "paused music stays visible for N minutes".
 2. **Appearance › Themes:** theme list; built-in "Default" (since v0.3 its values are the user's own settings: Liquid Glass, clear variant, glass also when closed, capsule knobs; `Theme()` keeps the v0.2 values as fallbacks for missing keys; editable in place since v0.3, with "Reset to Original"; edits saved as themes/default.json; its Surface can be Solid or Liquid Glass, so there is no separate glass theme) + user themes; create, duplicate, rename, delete; **export/import as JSON**. A theme contains:
    - **Colors:** fallback background, primary text, secondary text, accent, icon color, slider track, slider fill, slider knob, use-artwork-color toggle, artwork intensity, max background brightness.
-   - **Corner rounding:** top fillet radius, open bottom radius, closed bottom radius, cover radius (open), cover radius (closed), button radius.
+   - **Corner rounding:** closed bottom radius, cover radius (open), cover radius (closed), button radius. (Top fillet and open bottom radius were removed from Settings in v0.6; themes keep their values.)
    - **Shadow:** on/off, color, opacity, radius, y-offset.
-   - **Surface:** Solid / Liquid Glass, glass variant, transparency (Clear ↔ Tinted), tint + intensity, dimming, glass when closed.
+   - **Surface:** Solid / Liquid Glass, glass shade (Automatic/Light/Dark, v0.6), glass variant, transparency (Clear ↔ Tinted), tint + intensity, dimming, Control Center style (v0.6), floating widgets (v0.6), glass when closed.
    - **Icon size** (top bar and controls separately).
    - **Sliders:** height, knob size, knob shape (circle / capsule / none), knob visible only on hover, **knob shadow** (a soft shadow under the knob, its colour unchanged; default on, v0.4), fill style (solid / artwork color).
-3. **Layout & Modules:** drag-to-reorder the left and right top-bar groups; show/hide each module (Home/Files, Screen brightness, Keyboard brightness, Timer, Stopwatch, Counter); open width/height; closed wing width.
-4. **Animations:** §9 springs, each with preview and reset.
+3. **Layout & Modules:** drag-to-reorder the left and right top-bar groups; show/hide each module (Home/Files, Screen brightness, Keyboard brightness, Timer, Stopwatch, Counter); open width/height (closed wing width removed in v0.6: the wings size themselves).
+4. **Animations:** Open and Close springs (§9), duration and bounce, with reset.
 5. **Music:** Spotify permission status and button; bars count, speed and color source; marquee on/off.
 6. **Timers:** starred times (list, remove); alarm sound picker, import, preview; alarm volume.
 7. **Counters:** list with add, rename, delete, reorder.

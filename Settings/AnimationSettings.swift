@@ -28,8 +28,8 @@ struct SpringSetting: Codable, Equatable, Sendable {
 
 /// The separate springs from SPEC §9. Defaults are the user's own tuning (v0.4).
 struct AnimationSettings: Codable, Equatable, Sendable {
-    var open = SpringSetting(response: 0.47, dampingFraction: 0.78)
-    var close = SpringSetting(response: 0.35, dampingFraction: 0.90)
+    var open = SpringSetting(response: 0.40, dampingFraction: 0.78)
+    var close = SpringSetting(response: 0.30, dampingFraction: 0.90)
     var wings = SpringSetting(response: 0.40, dampingFraction: 0.80)
     var brightness = SpringSetting(response: 0.12, dampingFraction: 1.5)
     var tabSwitch = SpringSetting(response: 0.35, dampingFraction: 0.90)

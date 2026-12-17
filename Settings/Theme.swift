@@ -110,13 +110,22 @@ struct Theme: Codable, Equatable, Identifiable, Sendable {
     var floatingWidgets = false
     var glassShade: GlassShade = .dark
 
-    /// The built-in Default theme. Since v0.3 these are the user's own settings (Liquid Glass).
+    /// The built-in Default theme. Since v0.3 these are the user's own settings (Liquid Glass),
+    /// updated to the user's v0.6 settings.
     /// `Theme()` keeps the original v0.2 values: they're the fallback for keys missing from a theme
     /// file, so older or imported themes still load exactly as they were made (solid, black).
     static let `default`: Theme = {
         var t = Theme()
+        t.topFilletRadius = 1
+        t.openBottomRadius = 5
+        t.closedBottomRadius = 12
+        t.coverRadiusOpen = 13
+        t.coverRadiusClosed = 4
+        t.shadowRadius = 4
+        t.maxBackgroundLuminance = 0.205
+        t.sliderFillStyle = .artwork
         t.topBarIconSize = 15
-        t.controlIconSize = 19
+        t.controlIconSize = 16
         t.sliderHeight = 5
         t.knobSize = 11
         t.knobShape = .capsule

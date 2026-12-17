@@ -72,14 +72,14 @@ struct AppSettings: Codable, Equatable, Sendable {
     var notchOnAllScreens = true
     var showFakeNotchWhenIdle = true
     var showMenuBarIcon = true
-    var hoverOpenDelay: Double = 0.10
+    var hoverOpenDelay: Double = 0.08
     var closeDelay: Double = 0
     var pausedMusicVisibleMinutes: Double = 10
     // Appearance
     var selectedThemeID = Theme.defaultID
     // Music
-    var musicBarCount = 4
-    var musicBarSpeed: Double = 0.3
+    var musicBarCount = 5
+    var musicBarSpeed: Double = 0.63
     var musicBarsUseArtworkColor = true
     var marqueeEnabled = true
     // Timers
@@ -92,7 +92,7 @@ struct AppSettings: Codable, Equatable, Sendable {
     var leftModules = TopModule.defaultLeft
     var rightModules = TopModule.defaultRight
     var hiddenModules: [TopModule] = []
-    var openWidth: Double = 604
+    var openWidth: Double = 640
     var openHeight: Double = 176
     var closedWingWidth: Double = 39
     /// Extra height for the closed shape, because the physical notch hangs a bit below what macOS reports.

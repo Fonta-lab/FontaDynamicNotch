@@ -1,24 +1,28 @@
 # Fonta's Dynamic Notch
 
-🏝️ A "Dynamic Island" for the MacBook notch. Closed, it shows the album cover and animated music bars (or a running timer). Hover it and it springs open into a small control panel, with the album cover growing out of the closed notch. ✨
+🏝️ A "Dynamic Island" for the MacBook notch. Closed, it shows the album cover and animated music bars (or a running timer). Hover it and clear Liquid Glass widgets spring out of the notch, like Control Center, with the album cover growing out of the closed notch. ✨
 
 
-| 🌙 Closed | ⏱️ Stopwatch | 📁 Files |
-|---|---|---|
-| ![Closed notch with the album cover and music bars](docs/screenshots/closed.png) | ![Stopwatch with laps in the tool panel](docs/screenshots/stopwatch.png) | ![File shelf with AirDrop and Trash](docs/screenshots/files.png) |
+| 🎵 Music and timer |
+|---|
+| ![Open notch: floating glass widgets with the music player and a timer](docs/screenshots/home.png) |
 
-*Shown with the built-in Default theme (Liquid Glass). Song title, artist and cover are blurred.*
+| ⏱️ Stopwatch | 🌙 Closed |
+|---|---|
+| ![Open notch with the stopwatch widget](docs/screenshots/stopwatch.png) | ![Closed notch with the album cover and music bars](docs/screenshots/closed.png) |
+
+*Shown with the built-in Default theme (Liquid Glass, floating widgets) over a colourful background. Song title, artist and cover are blurred.*
 
 ## ✨ Features
 
-- 🎵 **Spotify now playing**: cover, title, artist, progress bar and playback controls; the background can follow the album cover's colour
+- 🎵 **Spotify now playing**: an iPhone-style music widget with cover, title, artist, progress bar and playback controls; the background can follow the album cover's colour
 - 🔊 **Audio**: system volume, mute and output-device picker
 - 💡 **Brightness**: screen and keyboard backlight sliders (where macOS allows it)
 - ⏲️ **Timers**: set any length right in the notch (scroll or drag a number), up to 3 timers running at once, star the times you use often; alarms, kept across restarts
 - ⏱️ **Stopwatch** with laps, and named 🔢 **counters**
 - 📁 **Files tab**: a temporary file shelf, AirDrop and Trash drop zones
 - 🎨 **Fully customizable**: themes (JSON import/export), colors, corner radii, slider and knob style, layout and module order, spring settings for every animation
-- 🫧 **Liquid Glass themes** (macOS 26+): the open notch can be made of Apple's Liquid Glass, morphing as it opens and closes
+- 🫧 **Liquid Glass themes** (macOS 26+): clear glass widgets that float under the notch, with Control Center's bevelled glass edges, following your Mac's light or dark mode
 - ♿ **Accessibility**: follows Reduce motion and Reduce transparency; VoiceOver labels on every button
 - 🖥️ Works on external displays too (draws a virtual notch)
 
@@ -32,15 +36,18 @@ The timer lives in the notch's right-hand panel. While it isn't running, hover t
 
 ## 🎨 Themes
 
-Settings › Appearance lists the built-in **Default** theme plus your own. Default uses Liquid Glass (also when closed) and can be edited directly; **Reset to Original** brings back its original look, and **Duplicate** makes a separate copy. Switch its Surface to *Solid* for the classic black notch. Every theme can be exported and imported as JSON.
+Settings › Appearance lists the built-in **Default** theme plus your own. Default uses Liquid Glass with floating widgets (glass also when closed) and can be edited directly; **Reset to Original** brings back its original look, and **Duplicate** makes a separate copy. Switch its Surface to *Solid* for the classic black notch. Every theme can be exported and imported as JSON.
 
 A theme's **Surface** is either *Solid* or *Liquid Glass*. Glass options:
 
+- 🌗 **Glass shade**: Automatic (follows your Mac's light or dark mode, like Control Center), Light or Dark
 - 🫧 **Glass**: Regular (adapts to what's behind) or Clear (more see-through)
 - 🎚️ **Transparency**: a Clear ↔ Tinted slider, like the one in macOS's own Appearance settings
 - 🖌️ **Tint**: none or a colour, with an intensity. With *Use artwork colour* on, the album cover's colour tints the glass instead while music plays (your tint shows only when nothing is playing)
 - 🌗 **Darken for legibility**: a dark layer that keeps text readable over bright windows
-- 🌙 **Glass also when closed**: off by default, so the closed notch stays black like the real one
+- 🎛️ **Control Center style**: glass panels and buttons with bright bevelled edges, and icons that look pressed into the glass
+- 🪟 **Floating widgets**: no background panel when open; the widgets float under the notch and pop out of it
+- 🌙 **Glass also when closed**: the closed notch is glass too (on in the Default theme); off keeps it black like the real one
 
 Corner rounding and shadow apply to the glass too. **Full Liquid Glass requires macOS 26.** On macOS 14 and 15, glass themes fall back to a blurred material.
 
