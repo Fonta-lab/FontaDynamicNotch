@@ -3,7 +3,7 @@ import SwiftUI
 struct NotchView: View {
     let model: NotchViewModel
     private var settings: AppSettings { SettingsStore.shared.settings }
-    private var spotify: any MusicPlaying { model.music }
+    private var music: any MusicPlaying { model.music }
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Namespace private var coverNamespace
@@ -28,7 +28,7 @@ struct NotchView: View {
         ZStack(alignment: .topLeading) {
             // Shadow + black/artwork background, or Liquid Glass (Theme.surfaceStyle).
             NotchSurfaceView(shape: shape, theme: t, isOpen: open,
-                             artwork: spotify.isMusicActive ? spotify.artworkColor : nil)
+                             artwork: music.isMusicActive ? music.artworkColor : nil)
 
             ZStack(alignment: .topLeading) {
                 if open {
@@ -62,9 +62,9 @@ struct NotchView: View {
         .environment(\.notchGlassScheme, t.glassColorScheme(system: colorScheme))
         .environment(\.notchFloating, floating)
         .environment(\.notchWidgetLook, WidgetLook(
-            surface: surface, tint: floating ? t.glassTint(artwork: spotify.isMusicActive ? spotify.artworkColor : nil) : nil,
+            surface: surface, tint: floating ? t.glassTint(artwork: music.isMusicActive ? music.artworkColor : nil) : nil,
             theme: t))
-        .environment(\.notchMusic, spotify)
+        .environment(\.notchMusic, music)
         .environment(\.notchIsPreview, model.isPreview)
         .environment(\.notchSwipes, model.swipes)
         .environment(\.notchPointer, model.pointer)

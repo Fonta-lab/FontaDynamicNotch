@@ -25,7 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             settings.convertStyleIfNeeded(theme: ThemeStore.shared.current)
             statusItem?.isVisible = settings.settings.showMenuBarIcon
             observeMenuBarIconSetting()
-            SpotifyService.shared.start()
+            MusicHub.shared.start()
             AudioService.shared.start()
             BrightnessService.shared.start()
             BatteryService.shared.start()
@@ -38,6 +38,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        MusicHub.shared.stop()
         settings.flush()
         StateStore.shared.flush()
     }

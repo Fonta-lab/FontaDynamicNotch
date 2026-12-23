@@ -10,20 +10,20 @@ struct ProgressBar: View {
     @Environment(\.notchScale) private var k
     @Environment(\.notchIsPreview) private var isPreview
     @Environment(\.notchMusic) private var previewMusic
-    private var spotify: any MusicPlaying { previewMusic ?? SpotifyService.shared }
+    private var music: any MusicPlaying { previewMusic ?? MusicHub.shared.current }
 
     @State private var dragFraction: Double?
 
     var body: some View {
-        let duration = spotify.track?.duration ?? 0
-        TimelineView(.animation(minimumInterval: isPreview ? 1 : 1.0 / 30, paused: !spotify.isPlaying || dragFraction != nil)) { ctx in
-            let pos = dragFraction.map { $0 * duration } ?? spotify.currentPosition(at: ctx.date)
+        let duration = music.track?.duration ?? 0
+        TimelineView(.animation(minimumInterval: isPreview ? 1 : 1.0 / 30, paused: !music.isPlaying || dragFraction != nil)) { ctx in
+            let pos = dragFraction.map { $0 * duration } ?? music.currentPosition(at: ctx.date)
             let fraction = duration > 0 ? min(1, max(0, pos / duration)) : 0
             VStack(spacing: widgetStyle ? 0 : Spacing.xs) {
-                NotchSlider(value: fraction, theme: widgetStyle ? theme.widgetSlider(height: theme.sliderHeight, knob: 0.9) : theme, label: "Song position", enabled: duration > 0,
+                NotchSlider(value: fraction, theme: widgetStyle ? theme.widgetSlider(height: theme.sliderHeight, knob: 0.9) : theme, label: "Song position", enabled: duration > 0 && music.can(.seek),
                             onChange: { dragFraction = $0 },
                             onEnd: { f in
-                                if duration > 0 { spotify.seek(to: f * duration) }
+                                if duration > 0 { music.seek(to: f * duration) }
                                 dragFraction = nil
                             })
                 HStack {
@@ -35,7 +35,7 @@ struct ProgressBar: View {
                 .foregroundStyle(theme.secondaryText)
             }
         }
-        .onChange(of: spotify.track?.id) { dragFraction = nil }   // track changed mid-drag: drop the drag
+        .onChange(of: music.track?.id) { dragFraction = nil }   // track changed mid-drag: drop the drag
     }
 
     static func format(_ s: Double) -> String { TimeFormat.clock(s.rounded(.down)) }

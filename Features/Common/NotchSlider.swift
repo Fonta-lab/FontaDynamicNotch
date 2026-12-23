@@ -78,7 +78,7 @@ struct NotchSlider: View {
     }
 
     private var fillColor: Color {
-        if theme.sliderFillStyle == .artwork, let c = (previewMusic ?? SpotifyService.shared).artworkColor { return c.lightenedForBars.color }
+        if theme.sliderFillStyle == .artwork, let c = (previewMusic ?? MusicHub.shared.current).artworkColor { return c.lightenedForBars.color }
         return theme.sliderFill
     }
 }

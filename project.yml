@@ -16,9 +16,30 @@ targets:
   FontaDynamicNotch:
     type: application
     platform: macOS
-    sources: [App, Notch, Services, Features, Settings]
+    sources:
+      - App
+      - Notch
+      - Services
+      - Features
+      - Settings
+      # "Now Playing" source: the script and its licence travel with the app.
+      - path: ThirdParty/mediaremote-adapter/bin/mediaremote-adapter.pl
+        buildPhase: resources
+      - path: ThirdParty/THIRD-PARTY-NOTICES.txt
+        buildPhase: resources
     dependencies:
       - package: Sparkle
+      # Loaded by the script, never linked into the app.
+      - target: MediaRemoteAdapter
+        link: false
+        embed: true
+        codeSign: true
+      - target: MediaRemoteAdapterTestClient
+        link: false
+        embed: true
+        codeSign: true
+        copy:
+          destination: executables
     info:
       path: App/Info.plist
       properties:
@@ -26,7 +47,7 @@ targets:
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         LSUIElement: true
-        NSAppleEventsUsageDescription: "Used to show and control what's playing in Spotify."
+        NSAppleEventsUsageDescription: "Used to show and control what's playing in Spotify or Music."
         NSCalendarsFullAccessUsageDescription: "Shows your events in the notch's calendar."
         NSRemindersFullAccessUsageDescription: "Shows your reminders in the notch's calendar, and lets you tick them off."
         # Sparkle auto-updates (see RELEASING.md). The public key is safe to publish;
@@ -51,3 +72,45 @@ targets:
         DEVELOPMENT_TEAM: FSB3QG2BP4
         ENABLE_APP_SANDBOX: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  # ungive/mediaremote-adapter, unmodified (see ThirdParty/README.md).
+  MediaRemoteAdapter:
+    type: framework
+    platform: macOS
+    sources:
+      - path: ThirdParty/mediaremote-adapter/src
+        excludes: ["test/**"]
+      - path: ThirdParty/mediaremote-adapter/include
+        headerVisibility: public
+    info:
+      path: ThirdParty/MediaRemoteAdapter-Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.vandenbe.MediaRemoteAdapter
+        CLANG_ENABLE_OBJC_ARC: YES
+        GCC_SYMBOLS_PRIVATE_EXTERN: NO   # the script calls its functions by name
+        HEADER_SEARCH_PATHS: ["$(SRCROOT)/ThirdParty/mediaremote-adapter/include", "$(SRCROOT)/ThirdParty/mediaremote-adapter/src"]
+        OTHER_LDFLAGS: ["-framework", "Foundation", "-framework", "AppKit", "-framework", "UniformTypeIdentifiers"]
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "Apple Development"
+        DEVELOPMENT_TEAM: FSB3QG2BP4
+        ENABLE_HARDENED_RUNTIME: YES
+        SKIP_INSTALL: YES
+        GCC_WARN_INHIBIT_ALL_WARNINGS: YES   # not our code
+  # Lets the adapter check that it still works when nothing is playing.
+  MediaRemoteAdapterTestClient:
+    type: tool
+    platform: macOS
+    sources:
+      - path: ThirdParty/mediaremote-adapter/src/test
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.vandenbe.MediaRemoteAdapterTestClient
+        CREATE_INFOPLIST_SECTION_IN_BINARY: NO
+        CLANG_ENABLE_OBJC_ARC: YES
+        OTHER_LDFLAGS: ["-framework", "Foundation", "-framework", "MediaPlayer"]
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "Apple Development"
+        DEVELOPMENT_TEAM: FSB3QG2BP4
+        ENABLE_HARDENED_RUNTIME: YES
+        SKIP_INSTALL: YES
+        GCC_WARN_INHIBIT_ALL_WARNINGS: YES   # not our code

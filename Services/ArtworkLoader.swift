@@ -6,7 +6,7 @@ struct ArtworkResult: @unchecked Sendable {   // CGImage is immutable
     let color: RGBColor?
 }
 
-/// Downloads and decodes cover art off the main thread. Keeps the last 20 tracks in memory.
+/// Downloads (when needed) and decodes cover art off the main thread. Keeps the last 20 tracks in memory.
 actor ArtworkLoader {
     static let shared = ArtworkLoader()
 
@@ -22,10 +22,21 @@ actor ArtworkLoader {
         guard let (data, response) = try? await URLSession.shared.data(from: url),
               (response as? HTTPURLResponse)?.statusCode ?? 200 == 200,
               let result = Self.decode(data) else { return nil }
+        keep(result, id: id)
+        return result
+    }
+
+    /// For players that hand over the picture itself.
+    func load(id: String, data: Data) -> ArtworkResult? {
+        guard let result = Self.decode(data) else { return nil }
+        keep(result, id: id)
+        return result
+    }
+
+    private func keep(_ result: ArtworkResult, id: String) {
         cache[id] = result
         touch(id)
         while order.count > limit { cache[order.removeFirst()] = nil }
-        return result
     }
 
     private func touch(_ id: String) {

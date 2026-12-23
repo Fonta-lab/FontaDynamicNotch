@@ -7,7 +7,7 @@ struct ClosedWingsView: View {
     let settings: AppSettings
     let coverNamespace: Namespace.ID
     @Environment(\.notchMusic) private var previewMusic
-    private var spotify: any MusicPlaying { previewMusic ?? SpotifyService.shared }
+    private var music: any MusicPlaying { previewMusic ?? MusicHub.shared.current }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.notchFloating) private var floating
 
@@ -22,7 +22,7 @@ struct ClosedWingsView: View {
             if model.leftWingWidth > 0 {
                 let side = max(12, h - 10)
                 let inset = (h - side) / 2
-                ClosedCover(image: spotify.artwork, radius: theme.coverRadiusClosed, paused: !spotify.isPlaying)
+                ClosedCover(image: music.artwork, radius: theme.coverRadiusClosed, paused: !music.isPlaying)
                     // Matched before the size is fixed, so the cover itself grows and shrinks
                     // between this spot and the open cover (not just a box around it).
                     .modifier(CoverMatch(namespace: coverNamespace))
@@ -35,7 +35,7 @@ struct ClosedWingsView: View {
             switch model.rightWingContent {
             case .bars:
                 let bars = WingLayout.bars(height: h, count: settings.musicBarCount)
-                MusicBarsView(count: bars.count, speed: settings.musicBarSpeed, color: barColor(theme), playing: spotify.isPlaying,
+                MusicBarsView(count: bars.count, speed: settings.musicBarSpeed, color: barColor(theme), playing: music.isPlaying,
                               animated: !reduceMotion)
                     .frame(width: bars.width, height: bars.height)
                     .position(x: right.maxX - bars.inset - bars.width / 2, y: h / 2)
@@ -54,7 +54,7 @@ struct ClosedWingsView: View {
     }
 
     private func barColor(_ theme: Theme) -> Color {
-        if settings.musicBarsUseArtworkColor, let c = spotify.artworkColor { return c.lightenedForBars.color }
+        if settings.musicBarsUseArtworkColor, let c = music.artworkColor { return c.lightenedForBars.color }
         return theme.accent
     }
 }
@@ -126,13 +126,13 @@ struct OpenCover: View {
     let side: CGFloat
     let namespace: Namespace.ID
     @Environment(\.notchMusic) private var previewMusic
-    private var spotify: any MusicPlaying { previewMusic ?? SpotifyService.shared }
+    private var music: any MusicPlaying { previewMusic ?? MusicHub.shared.current }
     @State private var shrunk = false
 
     var body: some View {
-        let hasTrack = spotify.track != nil && spotify.isRunning
-        let paused = hasTrack && !spotify.isPlaying
-        CoverImage(image: hasTrack ? spotify.artwork : nil, radius: radius)
+        let hasTrack = music.track != nil && music.isRunning
+        let paused = hasTrack && !music.isPlaying
+        CoverImage(image: hasTrack ? music.artwork : nil, radius: radius)
             .scaleEffect(shrunk ? PausedCover.scale : 1)
             .modifier(CoverMatch(namespace: namespace))
             .frame(width: side, height: side)

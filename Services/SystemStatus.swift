@@ -4,19 +4,19 @@ import UserNotifications
 
 /// Small system checks for the Settings window.
 enum SystemStatus {
-    enum SpotifyPermission { case allowed, denied, notAsked, spotifyNotRunning, unknown }
+    enum ControlPermission { case allowed, denied, notAsked, notRunning, unknown }
 
-    /// Asks macOS whether we may control Spotify, without showing a prompt. Off the main thread.
-    static func spotifyPermission() async -> SpotifyPermission {
-        await Task.detached(priority: .utility) { () -> SpotifyPermission in
-            guard SpotifyScripting.isSpotifyRunning else { return .spotifyNotRunning }
-            let target = NSAppleEventDescriptor(bundleIdentifier: SpotifyScripting.bundleID)
+    /// Asks macOS whether we may control a music app, without showing a prompt. Off the main thread.
+    static func permission(toControl app: ScriptedApp) async -> ControlPermission {
+        await Task.detached(priority: .utility) { () -> ControlPermission in
+            guard app.isRunning else { return .notRunning }
+            let target = NSAppleEventDescriptor(bundleIdentifier: app.bundleID)
             let status = AEDeterminePermissionToAutomateTarget(target.aeDesc, typeWildCard, typeWildCard, false)
             switch status {
             case noErr: return .allowed
             case OSStatus(errAEEventNotPermitted): return .denied
             case OSStatus(errAEEventWouldRequireUserConsent): return .notAsked
-            case OSStatus(procNotFound): return .spotifyNotRunning
+            case OSStatus(procNotFound): return .notRunning
             default: return .unknown
             }
         }.value

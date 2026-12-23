@@ -29,7 +29,7 @@ enum TopModule: String, Codable, CaseIterable, Identifiable, Sendable {
     static let defaultRight: [TopModule] = [.battery, .openSettings]
 }
 
-/// Where the music comes from (v0.7). Only Spotify works until the other two are built.
+/// Where the music comes from (v0.7).
 enum MediaSource: String, Codable, CaseIterable, Identifiable, Sendable {
     case spotify, appleMusic, nowPlaying
     var id: String { rawValue }
@@ -40,7 +40,6 @@ enum MediaSource: String, Codable, CaseIterable, Identifiable, Sendable {
         case .nowPlaying: "Now Playing"
         }
     }
-    var isAvailable: Bool { self == .spotify }
 }
 
 /// Which alarm sound plays: a macOS sound or one the user imported (copied into sounds/).

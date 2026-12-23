@@ -21,7 +21,7 @@ final class NotchViewModel {
     let isPreview: Bool
     /// What's playing.
     var music: any MusicPlaying {
-        isPreview && !SpotifyService.shared.isMusicActive ? SampleMusic.shared : SpotifyService.shared
+        isPreview && !MusicHub.shared.current.isMusicActive ? SampleMusic.shared : MusicHub.shared.current
     }
     /// Preview: the widget being dragged and where it starts in the row.
     var draggedWidget: (widget: NotchWidget, x: CGFloat)?

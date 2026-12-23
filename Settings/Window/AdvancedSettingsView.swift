@@ -5,7 +5,8 @@ struct AdvancedSettingsView: View {
     @Bindable private var store = SettingsStore.shared
     private var brightness: BrightnessService { .shared }
     private var calendar: CalendarStore { .shared }
-    @State private var spotify: SystemStatus.SpotifyPermission = .unknown
+    @State private var control: SystemStatus.ControlPermission = .unknown
+    private var music: MusicPlayer { MusicHub.shared.current }
     @State private var notifications: Bool?
     @State private var confirmReset = false
 
@@ -20,8 +21,12 @@ struct AdvancedSettingsView: View {
             Section("Feature availability on this Mac") {
                 row("Screen brightness control", ok: brightness.screenAvailable)
                 row("Keyboard brightness control", ok: brightness.keyboardAvailable)
-                row("\(store.settings.mediaSource.title) control", ok: spotify == .allowed ? true : spotify == .denied ? false : nil,
-                    detail: spotify == .spotifyNotRunning ? "Open Spotify to check" : nil)
+                if let player = music as? ScriptedPlayer {
+                    row("\(store.settings.mediaSource.title) control", ok: control == .allowed ? true : control == .denied ? false : nil,
+                        detail: control == .notRunning ? "Open \(player.app.name) to check" : control == .notAsked ? "Not asked yet" : nil)
+                } else {
+                    row("Now Playing", ok: music.notice == nil)
+                }
                 access("Calendar access", calendar.eventAccess)
                 access("Reminders access", calendar.reminderAccess)
                 HStack {
@@ -59,7 +64,7 @@ struct AdvancedSettingsView: View {
 
     private func refresh() async {
         calendar.readAccess()
-        spotify = await SystemStatus.spotifyPermission()
+        if let player = music as? ScriptedPlayer { control = await SystemStatus.permission(toControl: player.app) }
         notifications = await SystemStatus.notificationsAllowed()
     }
 

@@ -16,7 +16,7 @@ Confidence tags used in this document:
 A notch app in the style of a "Dynamic Island" for macOS. It lives around the MacBook's physical notch (and draws a fake notch on screens without one). Closed, it shows the album cover and either animated bars or a running timer/stopwatch. On hover, it springs open into a panel with:
 
 - **Top bar:** Home/Files tabs, screen brightness, keyboard brightness (left of the notch); battery and Open Settings (right of the notch, v0.7).
-- **Home tab:** Spotify now-playing (cover, title, artist, progress, transport controls), system volume and output-device picker, and a timer/stopwatch panel (v0.7: swipe between the two).
+- **Home tab:** now-playing from Spotify, Apple Music or anything the Mac plays (v0.7; cover, title, artist, progress, transport controls), system volume and output-device picker, and a timer/stopwatch panel (v0.7: swipe between the two).
 - **Files tab:** a temporary file shelf with AirDrop and a Trash drop zone.
 
 Everything visual is customizable from a separate macOS-style Settings window with a live preview (v0.7): style, tint, corner radii, shadows, icon size, slider styles, module order, and full spring parameters for each animation.
@@ -33,9 +33,9 @@ Everything visual is customizable from a separate macOS-style Settings window wi
 | Display name | `Fonta's Dynamic Notch` via `CFBundleDisplayName` |
 | Bundle ID | `com.fonta.dynamicnotch` |
 | Deployment target | macOS 14.0 Sonoma (lowered from 26.0 at the user's request for v0.2; the user runs 27.2.1). Target hardware: Apple Silicon Macs with a notch. |
-| App Sandbox | **OFF**. Required for Spotify scripting, private frameworks and trashing arbitrary files. |
+| App Sandbox | **OFF**. Required for scripting Spotify and Music, the Now Playing helper, private frameworks and trashing arbitrary files. |
 | Hardened Runtime | ON, with entitlement `com.apple.security.automation.apple-events` |
-| Info.plist | `LSUIElement = YES` (no Dock icon); `NSAppleEventsUsageDescription` ("Used to show and control what's playing in Spotify.") |
+| Info.plist | `LSUIElement = YES` (no Dock icon); `NSAppleEventsUsageDescription` ("Used to show and control what's playing in Spotify or Music.") |
 | Signing | Apple ID "Personal Team" (free) Apple Development certificate. **Do not use ad-hoc signing**: macOS ties permissions (Automation, Notifications) to the signature, and ad-hoc builds would re-prompt for permissions after every build [Likely]. Not notarized (needs paid Developer ID). |
 | Updates (v0.5) | Sparkle 2 via SPM. Feed `appcast.xml` on `main` (raw.githubusercontent), zips on GitHub Releases, EdDSA private key only in the release Mac's Keychain. Automatic checks on by default, toggle in Settings → General. Process in `RELEASING.md`. |
 | Version control | git, one commit per completed milestone step |
@@ -53,7 +53,10 @@ App (SwiftUI @main + NSApplicationDelegateAdaptor)
 │   └── NotchController     — owns NotchPanel (NSPanel) + NotchViewModel for that screen
 ├── MouseTracker            — global/local mouse monitors → hover state per screen, click-through
 ├── Services (shared, @MainActor @Observable singletons)
-│   ├── SpotifyService      — now playing, artwork, transport, shuffle/repeat
+│   ├── MusicHub            — the selected music source; starts it and stops the others (v0.7)
+│   ├── MusicPlayer         — shared base: song, progress clock, paused timeout; the views only see `MusicPlaying`
+│   │   ├── ScriptedPlayer  — AppleScript players: SpotifyService, AppleMusicService
+│   │   └── NowPlayingService — whatever the Mac plays, through NowPlayingHelper
 │   ├── AudioService        — CoreAudio volume, mute, output devices
 │   ├── BrightnessService   — built-in display brightness (private API, feature-flagged)
 │   ├── KeyboardLightService— keyboard backlight (private API, feature-flagged)
@@ -121,7 +124,7 @@ Height = notch height ("as tall as the menu bar"), pure black, merged with the p
 | Music active + timer/stopwatch running | album cover | time |
 | No music, timer/stopwatch running | hidden | time |
 
-- **"Music active"** = Spotify is running and the player is `playing`, or `paused` for less than 10 minutes (setting, default 10 min). A paused state shows the cover with the bars frozen and dimmed.
+- **"Music active"** = the selected source (§5.1) is `playing`, or `paused` for less than 10 minutes (setting, default 10 min). A paused state shows the cover with the bars frozen and dimmed.
 - **Which time is shown:** the running timer with the least remaining time. If no timer is running, the running stopwatch. Paused timers/stopwatch do not show in the closed state.
 - Closed time format: `m:ss` under 1 h, `h:mm:ss` above; stopwatch without centiseconds. Updates at **1 Hz** only.
 - Wing appear/disappear uses the "wings" spring (§9).
@@ -182,10 +185,12 @@ Do **not** close while:
 
 ---
 
-## 5. Music (Spotify only)
+## 5. Music
 
-### 5.1 Data source
-Spotify's AppleScript interface, **not** MediaRemote (which is restricted since macOS 15.4) [Certain that Spotify is scriptable].
+### 5.1 Data sources
+Chosen in Settings › Media Player (v0.7): **Spotify** (default), **Apple Music** or **Now Playing**. The player, closed notch, bars, tint and paused timeout all follow it. Switching applies at once; the other sources stop listening and forget their song. The app never switches source by itself.
+
+**Spotify**, through its AppleScript interface:
 
 - **Never launch Spotify by accident:** before any script, check `NSRunningApplication.runningApplications(withBundleIdentifier: "com.spotify.client")`. `tell application "Spotify"` would start it otherwise [Certain].
 - **Change events:** observe `DistributedNotificationCenter` notification `com.spotify.client.PlaybackStateChanged` [Likely]. Its `userInfo` carries state, name, artist, track ID, duration and position. On each event, run one script to refresh the full state.
@@ -196,6 +201,15 @@ Spotify's AppleScript interface, **not** MediaRemote (which is restricted since 
 - Artwork: download `artwork url` with URLSession, decode off-main, cache in memory by track ID (LRU of 20).
 - **Permission:** the first script triggers the macOS Automation prompt. If denied, the media area shows "Allow Spotify control" → opens System Settings › Privacy & Security › Automation.
 
+**Apple Music** (v0.7): the Music app, the same way, with its `com.apple.Music.playerInfo` notification. Never launched by accident either. "Previous" restarts the song first, like the app's own button; repeat switches between all and off. The cover comes from the script (`raw data of artwork 1`); streamed songs may not have one, so after a second try the Now Playing helper is asked, and otherwise the placeholder shows. If the script can't read a streamed song or radio, the notification's title and artist are used.
+
+**Now Playing** (v0.7): whatever the Mac is playing, in any app or browser.
+- Since macOS 15.4 normal apps can't use MediaRemote, so the app bundles [ungive/mediaremote-adapter](https://github.com/ungive/mediaremote-adapter) (BSD 3-Clause, `ThirdParty/`, notice shipped in the app), which runs inside `/usr/bin/perl`. Checked in the signed app on macOS 27.3.
+- The helper runs only while this source is selected, and reports changes by itself (no polling). It ends with the app, even after a crash or force-quit (it watches a pipe the app holds open).
+- Buttons the current player doesn't support are dimmed. Play and pause are sent as separate commands, because some websites (YouTube) ignore the combined one.
+- Covers can be small (Spotify gives 144 px), and shuffle/repeat only work when the player reports its mode.
+- If the helper can't work (a macOS update can break it): "Now Playing isn't working" with "Try Again", in the notch and in Settings. Once per macOS version, when nothing is playing, the adapter's own check tells silence from being blocked.
+
 ### 5.2 Media UI (Home tab)
 - Cover (left, rounded; theme radius).
 - Volume row **directly under the real notch, above the song info**: speaker icon (click = mute toggle), system volume slider, output-device button (§6).
@@ -203,7 +217,7 @@ Spotify's AppleScript interface, **not** MediaRemote (which is restricted since 
 - Progress slider (draggable; seeks on release) with current time on the left and length on the right.
 - Controls: shuffle, previous, play/pause, next, repeat.
 - **Repeat** is an on/off toggle. Spotify exposes only a boolean, so "repeat one track" is not available from the notch [Likely]. Verify in M0; if a three-state value turns out to be readable, show it.
-- **Spotify not running:** placeholder with an "Open Spotify" button (launches it). Ads, podcasts or local files without artwork: placeholder cover, black background.
+- **Player not running:** placeholder with an "Open Spotify" / "Open Music" button (launches it); messages always name the selected source. Ads, podcasts or local files without artwork: placeholder cover, black background.
 
 ### 5.3 Animated bars (closed right wing)
 - Fake visualizer, not real audio analysis (decided by the user).
@@ -329,7 +343,7 @@ A macOS-style window (SwiftUI, sidebar navigation like System Settings). Changes
    - **Themes** have no list any more: the selected theme is the one being edited. Theme files stay on disk, unused values included. "Reset all settings" sets the edited look aside as `default.before-reset.json.bak`.
 3. **Notch:** left and right top-bar groups (switch, drag or arrows); bars beside the closed notch (count, speed, colour); size: open width/height in Classic, one widget size in Widget.
 4. **Animations:** Open and Close springs (§9), duration and bounce, with reset.
-5. **Media Player:** Source: Spotify / Apple Music / Now Playing (only Spotify is available until stage 4 of v0.7).
+5. **Media Player:** Source: Spotify / Apple Music / Now Playing, with a line explaining the chosen one, and its status when something is wrong (not open, not allowed, not working).
 6. **Timers:** starred times (list, remove); alarm sound picker, import, preview; alarm volume.
 7. **Calendar:** Show calendar (for the current style; in Widget the same switch as in Appearance); Hide completed reminders (on), Hide all-day events (off), Auto-scroll to next event (on), Always show full event titles (off); then every calendar and reminders list with a switch in its colour (all on at first), or a message and a button when access is missing.
 8. **Advanced:** opening and closing (hover delay, close delay); feature report (screen and keyboard brightness, selected media source, calendar, reminders, notifications); debug geometry overlay; open data folder; reset all settings.
@@ -382,7 +396,7 @@ Brightness sliders must also follow changes made with the keyboard keys: re-read
 
 | Permission | When asked | If denied |
 |---|---|---|
-| Automation → Spotify | first Spotify script | media area shows "Allow Spotify control" |
+| Automation → Spotify or Music | first script, for the selected source only | media area shows "Allow Spotify control" / "Allow Music control" |
 | Calendars and Reminders (v0.7) | "Allow calendar access" in the notch, or switching the calendar on in Settings | the calendar shows a message and a button to System Settings |
 | Notifications | first time a fallback notification is needed (or at first launch from Settings) | alarm still rings; missed-timer notices are lost |
 | None for mouse tracking, CoreAudio, AirDrop, Trash | — | — |
@@ -409,7 +423,7 @@ Each milestone ends with a build the user runs, plus a short checklist of what t
 
 ## 16. Edge cases checklist
 
-- Spotify closed / opened / quit while the notch is open; ads; podcasts; local files without artwork.
+- Player closed / opened / quit while the notch is open; switching source while something plays; ads; podcasts; local files without artwork.
 - Track change while dragging the progress slider.
 - Screen connected/disconnected while open; lid closed while an alarm is ringing; display scaling changed.
 - Sleep/wake with running timers and stopwatch; system clock or time-zone change.

@@ -1,19 +1,46 @@
 import AppKit
 
-/// What the views need from a music player: what's playing, and the controls. The preview in
-/// Settings uses `SampleMusic`, so it can show a song without one playing.
+/// The song (or video) being played, whichever app plays it.
+struct MusicTrack: Equatable, Sendable {
+    var id: String
+    var name: String
+    var artist: String
+    var album: String
+    var duration: Double        // seconds, 0 when unknown (live radio)
+    var artworkURL: URL?
+}
+
+enum PlayerState: String, Sendable {
+    case stopped, playing, paused
+}
+
+/// The player's buttons. Not every app supports all of them.
+enum MusicControl: Sendable {
+    case playPause, next, previous, seek, shuffle, repeats
+}
+
+/// Shown instead of the song when the source can't be used, with a button that helps.
+struct MusicNotice: Equatable {
+    let text: String
+    let button: String
+}
+
+/// What the views need from a music source: what's playing, and the controls. The views only know
+/// this, never which app it is. The preview in Settings uses `SampleMusic`, so it can show a song
+/// without one playing.
 @MainActor
 protocol MusicPlaying: AnyObject {
     var isRunning: Bool { get }
-    var permissionDenied: Bool { get }
+    var notice: MusicNotice? { get }
     var isPlaying: Bool { get }
     /// Playing, or paused for less than the "paused music stays visible" setting.
     var isMusicActive: Bool { get }
-    var track: SpotifyTrack? { get }
+    var track: MusicTrack? { get }
     var shuffling: Bool { get }
     var repeating: Bool { get }
     var artwork: NSImage? { get }
     var artworkColor: RGBColor? { get }
+    func can(_ control: MusicControl) -> Bool
     func currentPosition(at date: Date) -> Double
     func refresh()
     func playPause()
@@ -22,20 +49,19 @@ protocol MusicPlaying: AnyObject {
     func seek(to seconds: Double)
     func toggleShuffle()
     func toggleRepeat()
-    func openSpotify()
-    func openAutomationSettings()
+    /// The notice's button: opens the app, or the right page of System Settings.
+    func resolveNotice()
 }
-
-extension SpotifyService: MusicPlaying {}
 
 /// A made-up song for the preview when nothing is playing. Its controls do nothing.
 @MainActor
 final class SampleMusic: MusicPlaying {
     static let shared = SampleMusic()
-    let isRunning = true, permissionDenied = false, isPlaying = true, isMusicActive = true
+    let isRunning = true, isPlaying = true, isMusicActive = true
+    let notice: MusicNotice? = nil
     let shuffling = true, repeating = false
-    let track: SpotifyTrack? = SpotifyTrack(id: "sample", name: "Sample Song", artist: "Sample Artist", album: "",
-                                            duration: 214, artworkURL: nil)
+    let track: MusicTrack? = MusicTrack(id: "sample", name: "Sample Song", artist: "Sample Artist", album: "",
+                                        duration: 214, artworkURL: nil)
     let artworkColor: RGBColor? = RGBColor(r: 0.86, g: 0.33, b: 0.24)
     let artwork: NSImage? = NSImage(size: NSSize(width: 300, height: 300), flipped: false) { r in
         NSGradient(colors: [NSColor(srgbRed: 0.98, green: 0.62, blue: 0.27, alpha: 1),
@@ -46,6 +72,7 @@ final class SampleMusic: MusicPlaying {
         return true
     }
     private init() {}
+    func can(_ control: MusicControl) -> Bool { true }
     func currentPosition(at date: Date) -> Double { 78 }
     func refresh() {}
     func playPause() {}
@@ -54,6 +81,5 @@ final class SampleMusic: MusicPlaying {
     func seek(to seconds: Double) {}
     func toggleShuffle() {}
     func toggleRepeat() {}
-    func openSpotify() {}
-    func openAutomationSettings() {}
+    func resolveNotice() {}
 }

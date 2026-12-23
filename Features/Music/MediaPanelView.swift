@@ -11,7 +11,7 @@ struct MediaPanelView: View {
     /// Place in the widgets' pop-in.
     var popOrder = 1
     @Environment(\.notchMusic) private var previewMusic
-    private var spotify: any MusicPlaying { previewMusic ?? SpotifyService.shared }
+    private var music: any MusicPlaying { previewMusic ?? MusicHub.shared.current }
 
     @Environment(\.notchActions) private var actions
     @Environment(\.notchFloating) private var widgetStyle
@@ -27,13 +27,13 @@ struct MediaPanelView: View {
         .onChange(of: showDevices) { _, open in actions.setCloseBlocker(.outputList, open) }
         .onChange(of: actions.dismissToken) { showDevices = false }
         .onDisappear { actions.setCloseBlocker(.outputList, false) }
-        // Resync with Spotify every 5 s, only while open and playing (this view only exists while open).
-        .task(id: spotify.isPlaying) {
-            guard spotify.isPlaying else { return }
+        // Resync with the player every 5 s, only while open and playing (this view only exists while open).
+        .task(id: music.isPlaying) {
+            guard music.isPlaying else { return }
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(5))
                 if Task.isCancelled { break }
-                spotify.refresh()
+                music.refresh()
             }
         }
     }
@@ -93,23 +93,21 @@ struct MediaPanelView: View {
     }
 
     @ViewBuilder private var mainContent: some View {
-        if !spotify.isRunning {
-            message("Spotify isn't open", button: "Open Spotify") { spotify.openSpotify() }
-        } else if spotify.permissionDenied {
-            message("Spotify control isn't allowed", button: "Allow Spotify control") { spotify.openAutomationSettings() }
-        } else if let track = spotify.track {
+        if let notice = music.notice {
+            message(notice.text, button: notice.button) { music.resolveNotice() }
+        } else if let track = music.track {
             nowPlaying(track)
         } else {
             message("Nothing playing", button: nil) {}
         }
     }
 
-    @ViewBuilder private func nowPlaying(_ track: SpotifyTrack) -> some View {
+    @ViewBuilder private func nowPlaying(_ track: MusicTrack) -> some View {
         if widgetStyle { widgetNowPlaying(track) } else { classicNowPlaying(track) }
     }
 
     /// iPhone player layout (the volume bar and device button are added around it).
-    private func widgetNowPlaying(_ track: SpotifyTrack) -> some View {
+    private func widgetNowPlaying(_ track: MusicTrack) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 MarqueeText(text: track.name.isEmpty ? "Unknown" : track.name,
@@ -123,12 +121,12 @@ struct MediaPanelView: View {
                 // Sizes follow Settings › Appearance › Icon size › Music controls, in a smaller range
                 // so the largest still fits. Previous, play and next get more room than the others.
                 let c = (16 + (theme.controlIconSize / k - 16) * 0.5) * k
-                control("shuffle", "Shuffle", active: spotify.shuffling, size: c * 0.66, width: 22 * k) { spotify.toggleShuffle() }
-                control("backward.fill", "Previous track", size: c) { spotify.previousTrack() }
-                control(spotify.isPlaying ? "pause.fill" : "play.fill", spotify.isPlaying ? "Pause" : "Play",
-                        size: c * 1.35) { spotify.playPause() }
-                control("forward.fill", "Next track", size: c) { spotify.nextTrack() }
-                control("repeat", "Repeat", active: spotify.repeating, size: c * 0.66, width: 22 * k) { spotify.toggleRepeat() }
+                control("shuffle", "Shuffle", active: music.shuffling, enabled: music.can(.shuffle), size: c * 0.66, width: 22 * k) { music.toggleShuffle() }
+                control("backward.fill", "Previous track", enabled: music.can(.previous), size: c) { music.previousTrack() }
+                control(music.isPlaying ? "pause.fill" : "play.fill", music.isPlaying ? "Pause" : "Play",
+                        enabled: music.can(.playPause), size: c * 1.35) { music.playPause() }
+                control("forward.fill", "Next track", enabled: music.can(.next), size: c) { music.nextTrack() }
+                control("repeat", "Repeat", active: music.repeating, enabled: music.can(.repeats), size: c * 0.66, width: 22 * k) { music.toggleRepeat() }
             }
             .frame(height: 26 * k)
             Spacer(minLength: 0)
@@ -136,7 +134,7 @@ struct MediaPanelView: View {
         }
     }
 
-    private func classicNowPlaying(_ track: SpotifyTrack) -> some View {
+    private func classicNowPlaying(_ track: MusicTrack) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             MarqueeText(text: track.name.isEmpty ? "Unknown" : track.name,
                         font: .body.weight(.semibold), color: theme.primaryText)
@@ -150,31 +148,33 @@ struct MediaPanelView: View {
 
     private var controls: some View {
         HStack(spacing: 0) {
-            control("shuffle", "Shuffle", active: spotify.shuffling) { spotify.toggleShuffle() }
-            control("backward.fill", "Previous track") { spotify.previousTrack() }
-            control(spotify.isPlaying ? "pause.fill" : "play.fill", spotify.isPlaying ? "Pause" : "Play",
-                    size: theme.controlIconSize + 4) { spotify.playPause() }
-            control("forward.fill", "Next track") { spotify.nextTrack() }
-            control("repeat", "Repeat", active: spotify.repeating) { spotify.toggleRepeat() }
+            control("shuffle", "Shuffle", active: music.shuffling, enabled: music.can(.shuffle)) { music.toggleShuffle() }
+            control("backward.fill", "Previous track", enabled: music.can(.previous)) { music.previousTrack() }
+            control(music.isPlaying ? "pause.fill" : "play.fill", music.isPlaying ? "Pause" : "Play",
+                    enabled: music.can(.playPause), size: theme.controlIconSize + 4) { music.playPause() }
+            control("forward.fill", "Next track", enabled: music.can(.next)) { music.nextTrack() }
+            control("repeat", "Repeat", active: music.repeating, enabled: music.can(.repeats)) { music.toggleRepeat() }
         }
     }
 
-    private func control(_ symbol: String, _ label: String, active: Bool? = nil, size: CGFloat? = nil, width: CGFloat? = nil,
+    private func control(_ symbol: String, _ label: String, active: Bool? = nil, enabled: Bool = true, size: CGFloat? = nil, width: CGFloat? = nil,
                          action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: size ?? theme.controlIconSize, weight: .semibold))
-                .foregroundStyle(theme.iconColor.opacity(active == false ? 0.5 : 1))
+                .foregroundStyle(theme.iconColor.opacity(!enabled ? 0.25 : active == false ? 0.5 : 1))
                 .frame(maxWidth: width ?? .infinity, minHeight: 22 * k)
                 // Shuffle / Repeat "on" is shown by a dot too, not only by brightness.
                 .overlay(alignment: .bottom) {
-                    if active == true {
+                    if active == true, enabled {
                         Circle().fill(theme.accent).frame(width: 4, height: 4).offset(y: 4)
                     }
                 }
                 .contentShape(Rectangle())
         }
         .buttonStyle(NotchButtonStyle(radius: theme.buttonRadius, tint: theme.primaryText))
+        .disabled(!enabled)
+        .allowsHitTesting(enabled)   // no highlight on hover either
         .help(label)
         .accessibilityLabel(label)
         .accessibilityValue(active.map { $0 ? "On" : "Off" } ?? "")

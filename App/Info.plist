@@ -23,7 +23,7 @@
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>Used to show and control what's playing in Spotify.</string>
+	<string>Used to show and control what's playing in Spotify or Music.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Shows your events in the notch's calendar.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>
