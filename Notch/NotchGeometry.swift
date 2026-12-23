@@ -68,7 +68,7 @@ struct NotchGeometry: Equatable {
             // The calendar block adds its own room, so nothing else gets narrower.
             let calendar = settings.classicCalendar ? WidgetMetrics.classicCalendarWidth + Spacing.m : 0
             let room = 2 * min(centerX - frame.minX, frame.maxX - centerX)
-            openW = min(max(CGFloat(settings.openWidth), notchW + 120) + calendar, room)
+            openW = min(max(CGFloat(settings.classicWidth), notchW + 120) + calendar, room)
             openH = max(CGFloat(settings.openHeight), notchH + 60)
             pageW = openW
             panelW = openW + margin * 2

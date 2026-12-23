@@ -53,6 +53,10 @@ enum WidgetMetrics {
         }
     }
 
+    /// Classic's timer/stopwatch panel.
+    static let classicToolWidth: CGFloat = 172
+    /// Classic's open width that leaves the player exactly as wide as the media widget.
+    static let classicWidth: CGFloat = width(.media) + Spacing.m + classicToolWidth + Spacing.l * 2
     /// The optional calendar block of the Classic style.
     static let classicCalendarWidth: CGFloat = 240
 

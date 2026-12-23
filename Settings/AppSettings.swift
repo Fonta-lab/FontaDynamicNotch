@@ -104,7 +104,10 @@ struct AppSettings: Codable, Equatable, Sendable {
     var leftModules = TopModule.defaultLeft
     var rightModules = TopModule.defaultRight
     var hiddenModules: [TopModule] = [.battery]
+    /// Only read, from settings made before v0.7 (see `classicWidth`).
     var openWidth: Double = 640
+    /// Classic's open width, without the calendar (v0.7).
+    var classicWidth = Double(WidgetMetrics.classicWidth)
     var openHeight: Double = 176
     /// Classic's optional calendar block (in Widget it's one of the widgets).
     var classicCalendar = false
@@ -158,6 +161,8 @@ struct AppSettings: Codable, Equatable, Sendable {
         let knowsBattery = (try? c.decode([String].self, forKey: .rightModules))?.contains(TopModule.battery.rawValue) ?? false
         if !knowsBattery, !hiddenModules.contains(.battery) { hiddenModules.append(.battery) }
         openWidth = v(.openWidth, d.openWidth)
+        // 640 was the default and made the player very wide; a width the user picked is kept.
+        classicWidth = v(.classicWidth, openWidth == d.openWidth ? d.classicWidth : openWidth)
         openHeight = v(.openHeight, d.openHeight)
         classicCalendar = v(.classicCalendar, d.classicCalendar)
         widgetOrder = Self.cleaned(list(.widgetOrder, d.widgetOrder), allowed: NotchWidget.allCases)

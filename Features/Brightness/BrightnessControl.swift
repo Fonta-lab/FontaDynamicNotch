@@ -10,7 +10,14 @@ struct BrightnessControl: View {
     let kind: BrightnessService.Kind
     let theme: Theme
     let spring: Animation
+    /// Same in Classic when there's no room for the slider before the notch.
+    var opensLeft = false
+    private var left: Bool { floating || opensLeft }
     private var service: BrightnessService { .shared }
+
+    /// At 100 %: the icon with its padding, and what an open slider adds.
+    static let width: CGFloat = 20 + Spacing.xs * 2
+    static let expansion: CGFloat = 64 + Spacing.xs + (Spacing.s - Spacing.xs)
 
     @State private var hovering = false
     @State private var dragging = false
@@ -18,15 +25,15 @@ struct BrightnessControl: View {
     var body: some View {
         let expanded = hovering || dragging
         HStack(spacing: Spacing.xs * k) {
-            if expanded && floating { slider }
+            if expanded && left { slider }
             Image(systemName: symbol)
                 .font(.system(size: theme.topBarIconSize, weight: .semibold))
                 .foregroundStyle(theme.iconColor.opacity(0.9))
                 .frame(width: 20 * k)
-            if expanded && !floating { slider }
+            if expanded && !left { slider }
         }
-        .padding(.leading, (expanded && floating ? Spacing.s : Spacing.xs) * k)
-        .padding(.trailing, (expanded && !floating ? Spacing.s : Spacing.xs) * k)
+        .padding(.leading, (expanded && left ? Spacing.s : Spacing.xs) * k)
+        .padding(.trailing, (expanded && !left ? Spacing.s : Spacing.xs) * k)
         .frame(height: TopBarMetrics.itemHeight * k)
         // On glass the pill around it is the background already; a fill on top showed as a white haze.
         .background(Capsule().fill(theme.primaryText.opacity(expanded && !floating ? Highlight.hover : 0)))
@@ -47,7 +54,7 @@ struct BrightnessControl: View {
                     onEnd: { service.set(kind, $0) },
                     onEditingChanged: { dragging = $0 })
             .frame(width: 64 * k)
-            .transition(.opacity.combined(with: .scale(scale: 0.95, anchor: floating ? .trailing : .leading)))
+            .transition(.opacity.combined(with: .scale(scale: 0.95, anchor: left ? .trailing : .leading)))
     }
 
     private var title: String { kind == .screen ? "Screen brightness" : "Keyboard brightness" }

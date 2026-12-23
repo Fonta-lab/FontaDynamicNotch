@@ -21,6 +21,9 @@ struct TopBarView: View {
         let side = max(0, (g.openRect.width - g.notchRect.width) / 2)
         return HStack(spacing: 0) {
             leftGroup
+                // Anchored at its right end when a slider opens to the left: the icons stay under the
+                // mouse and Home/Files slides out of the panel meanwhile.
+                .frame(width: slidersOpenLeft ? leftGroupWidth : nil, alignment: .trailing)
                 .padding(.leading, Spacing.l)
                 .frame(width: side, alignment: .leading)
             Spacer(minLength: 0)   // the real notch
@@ -28,6 +31,20 @@ struct TopBarView: View {
                 .padding(.trailing, Spacing.l)
                 .frame(width: side, alignment: .trailing)
         }
+    }
+
+    /// Classic: too narrow for a brightness slider between its icon and the notch.
+    private var slidersOpenLeft: Bool {
+        let g = model.geometry
+        let room = (g.openRect.width - g.notchRect.width) / 2 - Spacing.l
+        return model.style == .classic && leftModules.first == .homeFiles
+            && room < leftGroupWidth + BrightnessControl.expansion
+    }
+
+    /// The left group with no slider open.
+    private var leftGroupWidth: CGFloat {
+        leftModules.reduce(0) { $0 + ($1 == .homeFiles ? 24 * 2 + Spacing.xxs * 2 + Spacing.xs : BrightnessControl.width) }
+            + Spacing.xs * CGFloat(max(0, leftModules.count - 1))
     }
 
     /// Two pills right beside the notch, wherever the widgets are. They grow away from the notch.
@@ -113,9 +130,9 @@ struct TopBarView: View {
             TabSwitchView(selected: model.tab, theme: scaledTheme, onSelect: onSelectTab)
                 .padding(.trailing, Spacing.xs)
         case .screenBrightness:
-            BrightnessControl(kind: .screen, theme: scaledTheme, spring: spring)
+            BrightnessControl(kind: .screen, theme: scaledTheme, spring: spring, opensLeft: slidersOpenLeft)
         case .keyboardBrightness:
-            BrightnessControl(kind: .keyboard, theme: scaledTheme, spring: spring)
+            BrightnessControl(kind: .keyboard, theme: scaledTheme, spring: spring, opensLeft: slidersOpenLeft)
         default:
             EmptyView()
         }
