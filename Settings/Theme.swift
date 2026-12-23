@@ -33,8 +33,13 @@ enum KnobShape: String, Codable, CaseIterable, Sendable { case circle, capsule, 
 enum SliderFillStyle: String, Codable, CaseIterable, Sendable { case solid, artwork }
 /// What the notch is made of: the classic opaque fill, or Liquid Glass (macOS 26; a blurred material before).
 enum SurfaceStyle: String, Codable, CaseIterable, Sendable { case solid, liquidGlass }
-/// Liquid Glass variant: `regular` adapts to what's behind it; `clear` is more see-through.
-enum GlassVariant: String, Codable, CaseIterable, Sendable { case regular, clear }
+/// Liquid Glass variant, named like Apple's: `regular` is more frosted, `clear` more see-through.
+/// The saved words are swapped on purpose: up to v0.7's first builds the two names were the wrong way
+/// round, and this way every saved theme keeps the glass it had.
+enum GlassVariant: String, Codable, CaseIterable, Sendable {
+    case regular = "clear"
+    case clear = "regular"
+}
 /// Light or dark glass, or following the Mac's appearance like Control Center does (v0.6).
 enum GlassShade: String, Codable, CaseIterable, Sendable { case automatic, light, dark }
 /// Settings › Appearance › Tint (v0.7).
@@ -92,7 +97,7 @@ struct Theme: Codable, Equatable, Identifiable, Sendable {
 
     // Surface (Liquid Glass). `solid` keeps every existing theme exactly as it was.
     var surfaceStyle: SurfaceStyle = .solid
-    var glassVariant: GlassVariant = .regular
+    var glassVariant: GlassVariant = .clear
     /// false = no tint (the artwork colour can still tint the glass, see `useArtworkColor`).
     var glassTintEnabled = false
     var glassTintColor = Theme.firstTintColor
@@ -134,7 +139,7 @@ struct Theme: Codable, Equatable, Identifiable, Sendable {
         t.knobOnlyOnHover = false
         t.sliderTrackColor = CodableColor(r: 0.57, g: 0.57, b: 0.57)
         t.surfaceStyle = .liquidGlass
-        t.glassVariant = .clear
+        t.glassVariant = .regular
         t.glassOpacity = 1
         t.glassDimming = 0
         t.glassButtons = true

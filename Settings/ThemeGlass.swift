@@ -35,7 +35,9 @@ extension Theme {
     /// needed, so white text stays readable.
     func glassTint(artwork: RGBColor?) -> Color? {
         guard glassTintIntensity > 0, let c = tintSource(artwork: artwork) else { return nil }
-        return c.darkened(toMaxLuminance: maxBackgroundLuminance).color.opacity(glassTintIntensity)
+        // On glass a dark cover's colour would only look like dirt, so it's brightened first.
+        let source = tintMode == .artwork ? c.brightenedForGlass : c
+        return source.darkened(toMaxLuminance: maxBackgroundLuminance).color.opacity(glassTintIntensity)
     }
 
     /// The same for the Solid look: the background's colour (nil = black).
@@ -43,16 +45,15 @@ extension Theme {
         tintSource(artwork: artwork)?.scaled(artworkIntensity).darkened(toMaxLuminance: maxBackgroundLuminance).color
     }
 
+    /// macOS ignores the tint of `.regular` glass in windows that are never active, like the notch: there
+    /// the tint is drawn as a layer on the glass. `.clear` glass keeps its tint (checked on macOS 27).
+    var systemTintsGlass: Bool { glassVariant == .clear }
+
+    /// The glass itself. With `systemTintsGlass` the tint is part of it, so the edge highlights stay on top.
     @available(macOS 26, *)
-    /// The glass itself, with the tint (custom or artwork colour) done by the system so the glass's
-    /// edge highlights stay on top of it.
     func glass(tint: Color?) -> Glass {
-        // Swapped on purpose: the notch is a floating panel over other apps, and there the system's
-        // `.regular` glass is the more see-through of the two (`.clear` comes out heavily frosted),
-        // so "Clear" in Settings uses `.regular`. Checked by eye on macOS 27 (v0.3 and again v0.6).
-        let base: Glass = glassVariant == .clear ? .regular : .clear
-        guard let tint else { return base }
-        return base.tint(tint)
+        guard glassVariant == .clear else { return .regular }
+        return tint.map { Glass.clear.tint($0) } ?? .clear
     }
 }
 

@@ -62,9 +62,9 @@ struct NotchSurfaceView: View {
                         shape.fill(.ultraThinMaterial)   // macOS 14/15 fallback
                     }
                     // Legibility layer (keeps white text readable over bright windows), plus the
-                    // tint as a layer where there's no system glass.
+                    // tint as a layer where the system doesn't tint the glass.
                     shape.fill(Color.black.opacity(theme.glassDimming))
-                    if !fullGlass, let tint { shape.fill(tint) }
+                    if !fullGlass || !theme.systemTintsGlass, let tint { shape.fill(tint) }
                 }
                 // Clear ↔ Tinted: fading the frosted glass lets what's behind show through sharply.
                 .opacity(theme.glassLayerOpacity)

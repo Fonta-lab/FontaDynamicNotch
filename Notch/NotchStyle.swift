@@ -162,8 +162,11 @@ struct NotchPanelBackground<S: InsettableShape>: View {
     var body: some View {
         if floating {
             if #available(macOS 26, *), look.surface == .glass {
-                Color.clear.glassEffect(look.theme.glass(tint: look.tint), in: shape)
-                    .environment(\.colorScheme, scheme)
+                ZStack {
+                    Color.clear.glassEffect(look.theme.glass(tint: look.tint), in: shape)
+                        .environment(\.colorScheme, scheme)
+                    if !look.theme.systemTintsGlass, let tint = look.tint { shape.fill(tint) }
+                }
                     .opacity(look.theme.glassLayerOpacity)
                     .overlay { GlassBevel(shape: shape) }
                     .background { FloatingShadow(shape: shape, theme: look.theme) }

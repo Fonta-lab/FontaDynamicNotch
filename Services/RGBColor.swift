@@ -36,6 +36,11 @@ struct RGBColor: Equatable, Sendable {
         return c
     }
 
+    /// The same hue at full brightness, for tinting glass. Greys and near-blacks have no hue to show.
+    var brightenedForGlass: RGBColor {
+        brightness >= 0.08 && saturation > 0.15 ? scaled(1 / brightness) : self
+    }
+
     /// A bright version for the closed-notch bars.
     var lightenedForBars: RGBColor {
         var c = self

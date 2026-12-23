@@ -56,7 +56,7 @@ final class SettingsStore {
         if settings.appStyle == .widget {
             // v0.6's widgets were always this glass, whatever the theme said; now they follow it.
             var t = theme
-            t.glassVariant = .regular
+            t.glassVariant = .clear
             t.glassOpacity = 1
             ThemeStore.shared.update(t)
         }
