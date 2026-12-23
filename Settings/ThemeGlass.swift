@@ -22,16 +22,25 @@ extension Theme {
     /// is left, so what's behind shows through almost unchanged. The bright edge (v0.6) isn't faded.
     var glassLayerOpacity: Double { 0.12 + 0.88 * min(1, max(0, glassOpacity)) }
 
-    /// The colour the glass is tinted with, already at its strength (nil = clear glass).
-    /// While music plays and "Use artwork colour" is on, the cover colour wins over the custom tint.
-    /// It goes through the same darkening as the solid background, so white text keeps its contrast.
-    func glassTint(artwork: RGBColor?) -> Color? {
-        if useArtworkColor, let artwork {
-            let c = artwork.scaled(artworkIntensity).darkened(toMaxLuminance: maxBackgroundLuminance)
-            return c.color.opacity(glassTintIntensity)
+    /// The tint's colour before its intensity: the picked colour, or the cover's while music is active.
+    private func tintSource(artwork: RGBColor?) -> RGBColor? {
+        switch tintMode {
+        case .clear: nil
+        case .solid: RGBColor(r: glassTintColor.r, g: glassTintColor.g, b: glassTintColor.b)
+        case .artwork: artwork
         }
-        guard glassTintEnabled, glassTintIntensity > 0 else { return nil }
-        return glassTintColor.color.opacity(glassTintIntensity * glassTintColor.a)
+    }
+
+    /// The colour the glass is tinted with, already at its strength (nil = clear glass). Darkened when
+    /// needed, so white text stays readable.
+    func glassTint(artwork: RGBColor?) -> Color? {
+        guard glassTintIntensity > 0, let c = tintSource(artwork: artwork) else { return nil }
+        return c.darkened(toMaxLuminance: maxBackgroundLuminance).color.opacity(glassTintIntensity)
+    }
+
+    /// The same for the Solid look: the background's colour (nil = black).
+    func solidTint(artwork: RGBColor?) -> Color? {
+        tintSource(artwork: artwork)?.scaled(artworkIntensity).darkened(toMaxLuminance: maxBackgroundLuminance).color
     }
 
     @available(macOS 26, *)

@@ -37,6 +37,8 @@ enum SurfaceStyle: String, Codable, CaseIterable, Sendable { case solid, liquidG
 enum GlassVariant: String, Codable, CaseIterable, Sendable { case regular, clear }
 /// Light or dark glass, or following the Mac's appearance like Control Center does (v0.6).
 enum GlassShade: String, Codable, CaseIterable, Sendable { case automatic, light, dark }
+/// Settings › Appearance › Tint (v0.7).
+enum TintMode: String, CaseIterable, Sendable { case clear, solid, artwork }
 
 /// A visual theme (SPEC §10.2). "Default" is built in and read-only; user themes are saved as
 /// themes/<id>.json. Every key decodes with a default, so old or hand-edited files still load.
@@ -93,7 +95,7 @@ struct Theme: Codable, Equatable, Identifiable, Sendable {
     var glassVariant: GlassVariant = .regular
     /// false = no tint (the artwork colour can still tint the glass, see `useArtworkColor`).
     var glassTintEnabled = false
-    var glassTintColor = CodableColor.black
+    var glassTintColor = Theme.firstTintColor
     /// 0…1. Also the strength of the artwork-colour tint.
     var glassTintIntensity: Double = 0.35
     /// How solid the glass is, like macOS's Clear ↔ Tinted slider: 0 = almost fully see-through, 1 = full glass.
@@ -139,13 +141,52 @@ struct Theme: Codable, Equatable, Identifiable, Sendable {
         t.floatingWidgets = true
         t.glassShade = .automatic
         t.glassTintEnabled = false
-        t.glassTintColor = CodableColor(r: 0.02, g: 0.008, b: 0.004)
         t.glassTintIntensity = 0.25
         t.glassWhenClosed = true
         return t
     }()
 
     var isBuiltIn: Bool { Theme.builtInIDs.contains(id) }
+
+    /// The tint colour until the user picks one: a blue that's easy to see.
+    static let firstTintColor = CodableColor(r: 0.04, g: 0.36, b: 0.85)
+    /// The unused near-black tint colour of Default before v0.7. It would look like no tint at all.
+    private static let oldTintColor = CodableColor(r: 0.02, g: 0.008, b: 0.004)
+
+    /// The three-way tint of v0.7, on top of the two older switches (so nothing needs converting).
+    var tintMode: TintMode {
+        get { useArtworkColor ? .artwork : glassTintEnabled ? .solid : .clear }
+        set {
+            useArtworkColor = newValue == .artwork
+            glassTintEnabled = newValue == .solid
+        }
+    }
+
+    /// Solid and Liquid Glass each remember their own tint intensity.
+    func tintIntensity(glass: Bool) -> Double { glass ? glassTintIntensity : artworkIntensity }
+    mutating func setTintIntensity(_ v: Double, glass: Bool) {
+        if glass { glassTintIntensity = v } else { artworkIntensity = v }
+    }
+
+    /// The values that aren't in Settings any more (v0.7), the same for everyone. What theme files say
+    /// about them is kept on disk but not used.
+    func withFixedValues() -> Theme {
+        var t = self
+        let d = Theme.default
+        t.fallbackBackgroundColor = d.fallbackBackgroundColor
+        t.primaryTextColor = d.primaryTextColor
+        t.secondaryTextColor = d.secondaryTextColor
+        t.accentColor = d.accentColor
+        t.iconTint = d.iconTint
+        t.sliderTrackColor = d.sliderTrackColor
+        t.sliderFillColor = d.sliderFillColor
+        t.sliderKnobColor = d.sliderKnobColor
+        t.maxBackgroundLuminance = d.maxBackgroundLuminance
+        t.glassShade = d.glassShade
+        t.glassDimming = d.glassDimming
+        t.glassWhenClosed = d.glassWhenClosed
+        return t
+    }
 
     // Convenience colours for views
     var fallbackBackground: Color { fallbackBackgroundColor.color }
@@ -200,6 +241,7 @@ struct Theme: Codable, Equatable, Identifiable, Sendable {
         glassVariant = v(.glassVariant, d.glassVariant)
         glassTintEnabled = v(.glassTintEnabled, d.glassTintEnabled)
         glassTintColor = v(.glassTintColor, d.glassTintColor)
+        if !glassTintEnabled, glassTintColor == Theme.oldTintColor { glassTintColor = Theme.firstTintColor }
         glassTintIntensity = v(.glassTintIntensity, d.glassTintIntensity)
         glassDimming = v(.glassDimming, d.glassDimming)
         glassOpacity = v(.glassOpacity, d.glassOpacity)

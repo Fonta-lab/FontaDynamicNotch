@@ -10,7 +10,8 @@ struct MediaPanelView: View {
     let coverNamespace: Namespace.ID
     /// Place in the widgets' pop-in.
     var popOrder = 1
-    private var spotify: SpotifyService { .shared }
+    @Environment(\.notchMusic) private var previewMusic
+    private var spotify: any MusicPlaying { previewMusic ?? SpotifyService.shared }
 
     @Environment(\.notchActions) private var actions
     @Environment(\.notchFloating) private var widgetStyle
@@ -112,10 +113,8 @@ struct MediaPanelView: View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 MarqueeText(text: track.name.isEmpty ? "Unknown" : track.name,
-                            font: .notch(.body, k).weight(.semibold), color: theme.primaryText,
-                            enabled: settings.marqueeEnabled)
-                MarqueeText(text: track.artist, font: .notch(.subheadline, k), color: theme.secondaryText,
-                            enabled: settings.marqueeEnabled)
+                            font: .notch(.body, k).weight(.semibold), color: theme.primaryText)
+                MarqueeText(text: track.artist, font: .notch(.subheadline, k), color: theme.secondaryText)
             }
             .padding(.top, -2 * k)
             .padding(.trailing, (DeviceCircleButton.size + Spacing.s) * k)   // room for the device button
@@ -140,10 +139,8 @@ struct MediaPanelView: View {
     private func classicNowPlaying(_ track: SpotifyTrack) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             MarqueeText(text: track.name.isEmpty ? "Unknown" : track.name,
-                        font: .body.weight(.semibold), color: theme.primaryText,
-                        enabled: settings.marqueeEnabled)
-            MarqueeText(text: track.artist, font: .callout, color: theme.secondaryText,
-                        enabled: settings.marqueeEnabled)
+                        font: .body.weight(.semibold), color: theme.primaryText)
+            MarqueeText(text: track.artist, font: .callout, color: theme.secondaryText)
             Spacer(minLength: 4)
             ProgressBar(theme: theme)
             Spacer(minLength: 2)

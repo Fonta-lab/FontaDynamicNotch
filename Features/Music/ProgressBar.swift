@@ -1,23 +1,26 @@
 import SwiftUI
 
 /// Song progress: draggable, seeks when released. Times underneath.
-/// Redraws at most 30×/s and only while playing (it only exists while the notch is open).
+/// Redraws at most 30×/s (once a second in the preview in Settings) and only while playing (it only
+/// exists while the notch is open).
 struct ProgressBar: View {
     let theme: Theme
     /// iPhone look: thicker bar without a knob until hovered, small times, time left as "−m:ss".
     var widgetStyle = false
     @Environment(\.notchScale) private var k
-    private var spotify: SpotifyService { .shared }
+    @Environment(\.notchIsPreview) private var isPreview
+    @Environment(\.notchMusic) private var previewMusic
+    private var spotify: any MusicPlaying { previewMusic ?? SpotifyService.shared }
 
     @State private var dragFraction: Double?
 
     var body: some View {
         let duration = spotify.track?.duration ?? 0
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !spotify.isPlaying || dragFraction != nil)) { ctx in
+        TimelineView(.animation(minimumInterval: isPreview ? 1 : 1.0 / 30, paused: !spotify.isPlaying || dragFraction != nil)) { ctx in
             let pos = dragFraction.map { $0 * duration } ?? spotify.currentPosition(at: ctx.date)
             let fraction = duration > 0 ? min(1, max(0, pos / duration)) : 0
             VStack(spacing: widgetStyle ? 0 : Spacing.xs) {
-                NotchSlider(value: fraction, theme: widgetStyle ? theme.widgetSlider(height: 5 * k, knob: 0.9) : theme, label: "Song position", enabled: duration > 0,
+                NotchSlider(value: fraction, theme: widgetStyle ? theme.widgetSlider(height: theme.sliderHeight, knob: 0.9) : theme, label: "Song position", enabled: duration > 0,
                             onChange: { dragFraction = $0 },
                             onEnd: { f in
                                 if duration > 0 { spotify.seek(to: f * duration) }

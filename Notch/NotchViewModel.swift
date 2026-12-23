@@ -17,6 +17,14 @@ final class NotchViewModel {
     /// The selected theme as the chosen style draws it; changes apply live.
     var theme: Theme { ThemeStore.shared.current.styled(style) }
     var style: AppStyle { SettingsStore.shared.settings.appStyle }
+    /// The preview in Settings: always the Home tab, never the alarm, sample content when there's none.
+    let isPreview: Bool
+    /// What's playing.
+    var music: any MusicPlaying {
+        isPreview && !SpotifyService.shared.isMusicActive ? SampleMusic.shared : SpotifyService.shared
+    }
+    /// Preview: the widget being dragged and where it starts in the row.
+    var draggedWidget: (widget: NotchWidget, x: CGFloat)?
     var screenName: String
     var isBuiltin: Bool
     /// False when the lid is closed (no built-in display anywhere).
@@ -40,7 +48,8 @@ final class NotchViewModel {
     /// Tells the controller to check again what's under a mouse that isn't moving.
     @ObservationIgnored var onPillsMoved: (() -> Void)?
 
-    init(geometry: NotchGeometry, screenName: String, isBuiltin: Bool, settings: AppSettings) {
+    init(geometry: NotchGeometry, screenName: String, isBuiltin: Bool, settings: AppSettings, isPreview: Bool = false) {
+        self.isPreview = isPreview
         self.geometry = geometry
         self.screenName = screenName
         self.isBuiltin = isBuiltin
@@ -83,7 +92,7 @@ final class NotchViewModel {
     /// A running timer or stopwatch beats the bars.
     var rightWingContent: RightWing {
         if TimerStore.shared.isRunning || StopwatchStore.shared.isRunning { return .time }
-        return SpotifyService.shared.isMusicActive ? .bars : .none
+        return music.isMusicActive ? .bars : .none
     }
 
     /// Number of characters of the time in the closed wing ("9:59" → 4); set by the wing itself, so
@@ -91,7 +100,7 @@ final class NotchViewModel {
     var closedTimeLength = 0
 
     /// As wide as the notch is tall: the square cover sits the same distance from every side.
-    var leftWingWidth: CGFloat { SpotifyService.shared.isMusicActive ? geometry.closedHeight : 0 }
+    var leftWingWidth: CGFloat { music.isMusicActive ? geometry.closedHeight : 0 }
 
     /// Fits what it shows, with the same gap on its sides as above and below.
     var rightWingWidth: CGFloat {

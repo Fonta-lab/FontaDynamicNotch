@@ -42,12 +42,12 @@ extension EnvironmentValues {
     @Entry var notchGlassScheme: ColorScheme = .dark
     /// Widget style: no background panel when open, the widgets float on their own.
     @Entry var notchFloating = false
-    /// What floating widgets are made of on this Mac.
-    @Entry var notchWidgetSurface = WidgetSurface.glass
-    /// Tint of the floating widgets and pills, already at its strength (nil = none).
-    @Entry var notchWidgetTint: Color? = nil
-    /// Dark layer under the content of blurred widgets, for legibility.
-    @Entry var notchWidgetDimming = 0.0
+    /// How floating widgets and pills are drawn.
+    @Entry var notchWidgetLook = WidgetLook()
+    /// The music to show; nil = the real player.
+    @Entry var notchMusic: (any MusicPlaying)? = nil
+    /// True in the preview in Settings.
+    @Entry var notchIsPreview = false
     /// Size of what's inside the widgets (1 = 100 %, always 1 in Classic).
     @Entry var notchScale: CGFloat = 1
 }
@@ -57,6 +57,16 @@ enum WidgetSurface: Sendable {
     case glass, material, opaque
     /// The opaque fill: a little lighter than black, so widgets stand out on a dark desktop.
     static let opaqueFill = Color(white: 0.13)
+}
+
+/// The look of the floating widgets and pills.
+struct WidgetLook {
+    /// What they're made of on this Mac.
+    var surface = WidgetSurface.glass
+    /// Already at its strength (nil = none).
+    var tint: Color?
+    /// For the glass, its transparency and the shadow.
+    var theme = Theme.default
 }
 
 extension Font {
@@ -69,13 +79,18 @@ extension Font {
 /// A soft shadow under a floating widget, drawn only outside its shape (glass is see-through).
 struct FloatingShadow<S: Shape>: View {
     let shape: S
+    /// Settings › Appearance › Shadow. A widget is smaller than the whole notch and floats higher, so
+    /// its shadow is softer: at the default settings this is black at 28 %, blur 12, 5 pt down.
+    let theme: Theme
 
     var body: some View {
+        let blur = min(40, theme.shadowRadius * 3)
         shape
             .fill(Color.black)
-            .shadow(color: .black.opacity(0.28), radius: 12, y: 5)
+            .shadow(color: theme.shadowColor.opacity(theme.shadowEnabled ? theme.shadowOpacity * 0.8 : 0),
+                    radius: blur, y: theme.shadowYOffset * 1.25)
             .mask {
-                Rectangle().padding(-40)
+                Rectangle().padding(-80)
                     .overlay { shape.fill(Color.black).blendMode(.destinationOut) }
                     .compositingGroup()
             }
@@ -142,31 +157,33 @@ struct NotchPanelBackground<S: InsettableShape>: View {
     var strength: Double = Highlight.panel
     @Environment(\.notchGlassScheme) private var scheme
     @Environment(\.notchFloating) private var floating
-    @Environment(\.notchWidgetSurface) private var surface
-    @Environment(\.notchWidgetTint) private var widgetTint
-    @Environment(\.notchWidgetDimming) private var dimming
+    @Environment(\.notchWidgetLook) private var look
 
     var body: some View {
         if floating {
-            if #available(macOS 26, *), surface == .glass {
-                Color.clear.glassEffect(widgetTint.map { Glass.clear.tint($0) } ?? .clear, in: shape)
+            if #available(macOS 26, *), look.surface == .glass {
+                Color.clear.glassEffect(look.theme.glass(tint: look.tint), in: shape)
                     .environment(\.colorScheme, scheme)
+                    .opacity(look.theme.glassLayerOpacity)
                     .overlay { GlassBevel(shape: shape) }
-                    .background { FloatingShadow(shape: shape) }
+                    .background { FloatingShadow(shape: shape, theme: look.theme) }
             } else {
                 ZStack {
-                    if surface == .opaque {
-                        shape.fill(WidgetSurface.opaqueFill)
-                    } else {
-                        shape.fill(.ultraThinMaterial)
-                        shape.fill(Color.black.opacity(dimming))
+                    ZStack {
+                        if look.surface == .opaque {
+                            shape.fill(WidgetSurface.opaqueFill)
+                        } else {
+                            shape.fill(.ultraThinMaterial)
+                            shape.fill(Color.black.opacity(look.theme.glassDimming))
+                        }
+                        if let tint = look.tint { shape.fill(tint) }
                     }
-                    if let widgetTint { shape.fill(widgetTint) }
+                    .opacity(look.surface == .opaque ? 1 : look.theme.glassLayerOpacity)
                     // A drop target lights up here too.
                     if strength > Highlight.panel { shape.fill(tint.opacity(strength - Highlight.panel)) }
                     shape.strokeBorder(Color.white.opacity(0.14), lineWidth: 1)
                 }
-                .background { FloatingShadow(shape: shape) }
+                .background { FloatingShadow(shape: shape, theme: look.theme) }
             }
         } else {
             shape.fill(tint.opacity(strength))

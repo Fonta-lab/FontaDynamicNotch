@@ -45,12 +45,6 @@ struct GeneralSettingsView: View {
                 Text("On screens without a notch, a small black pill stays visible so there's something to hover.")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            Section("Opening and closing") {
-                LabeledSlider(title: "Hover delay before opening", value: $store.settings.hoverOpenDelay,
-                              range: 0...0.6, format: { String(format: "%.2f s", $0) })
-                LabeledSlider(title: "Delay before closing", value: $store.settings.closeDelay,
-                              range: 0...1, format: { String(format: "%.2f s", $0) })
-            }
             Section("Music") {
                 Stepper(value: $store.settings.pausedMusicVisibleMinutes, in: 1...120, step: 1) {
                     LabeledContent("Paused music stays visible for",

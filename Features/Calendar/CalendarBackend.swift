@@ -33,6 +33,13 @@ actor CalendarBackend {
         return result.mapValues { $0.sorted(by: CalendarItem.inOrder) }
     }
 
+    /// All calendars or all reminder lists. Its own store, so it always sees the current permission.
+    func lists(reminders: Bool) -> [CalendarList] {
+        EKEventStore().calendars(for: reminders ? .reminder : .event)
+            .map { CalendarList(id: $0.calendarIdentifier, title: $0.title, account: $0.source?.title ?? "", color: Self.color($0)) }
+            .sorted { ($0.account, $0.title) < ($1.account, $1.title) }
+    }
+
     /// True if it was saved.
     func setCompleted(_ id: String, _ done: Bool) -> Bool {
         guard let reminder = store.calendarItem(withIdentifier: id) as? EKReminder else { return false }
@@ -59,6 +66,7 @@ actor CalendarBackend {
         let timed = parts.hour != nil
         return DueItem(due: due, item: CalendarItem(
             id: r.calendarItemIdentifier, kind: .reminder, itemID: r.calendarItemIdentifier,
+            listID: r.calendar?.calendarIdentifier ?? "",
             title: r.title ?? "Reminder", location: r.location, color: color(r.calendar),
             start: timed ? due : nil, isCompleted: r.isCompleted))
     }
@@ -72,6 +80,7 @@ actor CalendarBackend {
         let startsHere = start >= day, endsHere = end <= next
         return CalendarItem(
             id: "\(e.calendarItemIdentifier)-\(start.timeIntervalSince1970)", kind: .event, itemID: e.calendarItemIdentifier,
+            listID: e.calendar?.calendarIdentifier ?? "",
             title: e.title ?? "Event", location: e.location.flatMap { $0.isEmpty ? nil : $0 }, color: color(e.calendar),
             start: start, end: end, isAllDay: e.isAllDay || (!startsHere && !endsHere), isRecurring: e.hasRecurrenceRules)
     }

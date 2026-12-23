@@ -9,11 +9,12 @@ struct CalendarPanelView: View {
     @State private var motion = DiscMotion()
     @Environment(\.notchScale) private var k
     @Environment(\.notchFloating) private var floating
+    @Environment(\.notchIsPreview) private var isPreview
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: theme.panelRadius, style: .continuous)
         Group {
-            switch store.eventAccess {
+            switch usesSample ? .allowed : store.eventAccess {
             case .allowed: calendar
             case .notAsked:
                 message("See your events and reminders here", button: "Allow calendar access") { store.requestAccess() }
@@ -32,7 +33,10 @@ struct CalendarPanelView: View {
         .onChange(of: store.today) { motion.reset() }
     }
 
+    private var usesSample: Bool { isPreview && store.eventAccess != .allowed }
+
     private var calendar: some View {
+        let settings = SettingsStore.shared.settings
         let day = CalendarRange.day(motion.selected, today: store.today)
         return VStack(spacing: Spacing.xs * k) {
             HStack(spacing: Spacing.s * k) {
@@ -49,7 +53,8 @@ struct CalendarPanelView: View {
                 .accessibilityElement(children: .combine)
                 DayDisc(motion: motion, today: store.today, theme: theme)
             }
-            DayList(items: store.items(on: day), isToday: day == store.today, isLoaded: store.isLoaded, theme: theme)
+            DayList(items: (usesSample ? CalendarSample.items(on: day, today: store.today) : store.items(on: day)).filter(settings.shows),
+                    isToday: day == store.today, isLoaded: store.isLoaded || usesSample, theme: theme, settings: settings)
                 .id(day)   // each day starts at its own place in the list
         }
         // Sideways anywhere on the calendar turns the disc; up and down scrolls the list.
@@ -83,12 +88,13 @@ private struct DayList: View {
     let isToday: Bool
     let isLoaded: Bool
     let theme: Theme
+    let settings: AppSettings
     @Environment(\.notchScale) private var k
     /// Reminders ticked off here stay visible (and can be unticked) until the list is shown again.
     @State private var tickedHere: Set<String> = []
 
     var body: some View {
-        let shown = items.filter { !$0.isCompleted || tickedHere.contains($0.id) }
+        let shown = items.filter { !$0.isCompleted || !settings.hideCompletedReminders || tickedHere.contains($0.id) }
         if shown.isEmpty {
             HStack(spacing: Spacing.s * k) {
                 if isLoaded {
@@ -110,7 +116,8 @@ private struct DayList: View {
                                     Rectangle().fill(theme.primaryText.opacity(0.12)).frame(height: 0.5)
                                         .padding(.leading, 9 * k)
                                 }
-                                CalendarRow(item: item, dimmed: isToday && item.hasEnded(at: ctx.date), theme: theme) {
+                                CalendarRow(item: item, dimmed: isToday && item.hasEnded(at: ctx.date),
+                                            fullTitle: settings.showFullEventTitles, theme: theme) {
                                     tickedHere.insert(item.id)
                                     CalendarStore.shared.toggle(item)
                                 }
@@ -133,7 +140,7 @@ private struct DayList: View {
     }
 
     private func scrollToNext(_ shown: [CalendarItem], _ proxy: ScrollViewProxy) {
-        guard isToday, let next = shown.first(where: { $0.kind == .event && !$0.isAllDay && !$0.hasEnded(at: Date()) }) else { return }
+        guard isToday, settings.scrollToNextEvent, let next = shown.first(where: { $0.kind == .event && !$0.isAllDay && !$0.hasEnded(at: Date()) }) else { return }
         DispatchQueue.main.async { proxy.scrollTo(next.id, anchor: .top) }
     }
 }
@@ -141,6 +148,7 @@ private struct DayList: View {
 private struct CalendarRow: View {
     let item: CalendarItem
     let dimmed: Bool
+    let fullTitle: Bool
     let theme: Theme
     let onToggle: () -> Void
     @Environment(\.notchScale) private var k
@@ -185,7 +193,7 @@ private struct CalendarRow: View {
             Text(item.title)
                 .font(.notch(.subheadline, k).weight(.semibold))
                 .foregroundStyle(theme.primaryText)
-                .lineLimit(2)
+                .lineLimit(fullTitle ? nil : 2)
                 .strikethrough(item.kind == .reminder && item.isCompleted)
             if let place = item.location, !place.isEmpty {
                 Text(place.replacingOccurrences(of: "\n", with: ", "))

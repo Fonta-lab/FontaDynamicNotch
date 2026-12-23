@@ -1,20 +1,29 @@
 import SwiftUI
 
-/// Advanced (SPEC §10.8): feature report, debug overlay, fine-tune, reset, data folder.
+/// Settings › Advanced (SPEC §10.8): opening and closing, feature report, debug overlay, fine-tune, reset, data folder.
 struct AdvancedSettingsView: View {
     @Bindable private var store = SettingsStore.shared
     private var brightness: BrightnessService { .shared }
+    private var calendar: CalendarStore { .shared }
     @State private var spotify: SystemStatus.SpotifyPermission = .unknown
     @State private var notifications: Bool?
     @State private var confirmReset = false
 
     var body: some View {
         Form {
+            Section("Opening and closing") {
+                LabeledSlider(title: "Hover delay before opening", value: $store.settings.hoverOpenDelay,
+                              range: 0...0.6, format: { String(format: "%.2f s", $0) })
+                LabeledSlider(title: "Delay before closing", value: $store.settings.closeDelay,
+                              range: 0...1, format: { String(format: "%.2f s", $0) })
+            }
             Section("Feature availability on this Mac") {
                 row("Screen brightness control", ok: brightness.screenAvailable)
                 row("Keyboard brightness control", ok: brightness.keyboardAvailable)
-                row("Spotify control", ok: spotify == .allowed ? true : spotify == .denied ? false : nil,
+                row("\(store.settings.mediaSource.title) control", ok: spotify == .allowed ? true : spotify == .denied ? false : nil,
                     detail: spotify == .spotifyNotRunning ? "Open Spotify to check" : nil)
+                access("Calendar access", calendar.eventAccess)
+                access("Reminders access", calendar.reminderAccess)
                 HStack {
                     row("Notifications", ok: notifications, detail: notifications == nil ? "Not asked yet" : nil)
                     if notifications != true {
@@ -35,19 +44,27 @@ struct AdvancedSettingsView: View {
                     NSWorkspace.shared.open(url)
                 }
                 Button("Reset all settings…", role: .destructive) { confirmReset = true }
-                Text("Resets every setting to its default. Your themes, timers and imported sounds are kept.")
+                Text("Resets every setting to its default. Your timers and imported sounds are kept.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
         .task { await refresh() }
         .confirmationDialog("Reset all settings to their defaults?", isPresented: $confirmReset) {
-            Button("Reset", role: .destructive) { store.settings = AppSettings() }
+            Button("Reset", role: .destructive) {
+                store.settings = AppSettings()
+                ThemeStore.shared.resetLook()
+            }
         }
     }
 
     private func refresh() async {
+        calendar.readAccess()
         spotify = await SystemStatus.spotifyPermission()
         notifications = await SystemStatus.notificationsAllowed()
+    }
+
+    private func access(_ title: String, _ access: CalendarStore.Access) -> some View {
+        row(title, ok: access == .allowed ? true : access == .denied ? false : nil, detail: "Not asked yet")
     }
 
     private func row(_ title: String, ok: Bool?, detail: String? = nil) -> some View {

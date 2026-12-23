@@ -8,6 +8,8 @@ struct CalendarItem: Identifiable, Equatable, Sendable {
     var id: String
     var kind: Kind
     var itemID: String
+    /// Its calendar or reminders list.
+    var listID = ""
     var title: String
     var location: String?
     /// The original colour of its calendar or reminders list.
@@ -31,6 +33,15 @@ struct CalendarItem: Identifiable, Equatable, Sendable {
         if let x = a.start, let y = b.start, x != y { return x < y }
         return a.title.localizedStandardCompare(b.title) == .orderedAscending
     }
+}
+
+/// A calendar or a reminders list, for the switches in Settings.
+struct CalendarList: Identifiable, Equatable, Sendable {
+    var id: String
+    var title: String
+    /// iCloud, Google…
+    var account: String
+    var color: RGBColor
 }
 
 /// The 21 days of the disc: 10 back, today, 10 ahead.

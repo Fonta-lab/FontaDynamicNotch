@@ -16,6 +16,11 @@ final class CalendarStore {
     private(set) var today = Calendar.current.startOfDay(for: Date())
     private(set) var items: [Date: [CalendarItem]] = [:]
     private(set) var isLoaded = false
+    /// For Settings › Calendar.
+    private(set) var calendars: [CalendarList] = []
+    private(set) var reminderLists: [CalendarList] = []
+    /// Goes up when something changed in Calendar or Reminders.
+    private(set) var revision = 0
 
     @ObservationIgnored private let backend = CalendarBackend()
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
@@ -83,6 +88,7 @@ final class CalendarStore {
 
     private func changed() {
         isStale = true
+        revision += 1
         updateToday()
         loadIfNeeded()
     }
@@ -106,6 +112,14 @@ final class CalendarStore {
             if items != found { items = found }
             isLoaded = true
         }
+    }
+
+    /// Reads the calendars and lists for Settings.
+    func loadLists() async {
+        startObserving()
+        readAccess()
+        calendars = eventAccess == .allowed ? await backend.lists(reminders: false) : []
+        reminderLists = reminderAccess == .allowed ? await backend.lists(reminders: true) : []
     }
 
     // MARK: Actions
@@ -145,8 +159,9 @@ final class CalendarStore {
         }
     }
 
-    func openPrivacySettings() {
-        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars") {
+    func openPrivacySettings(reminders: Bool = false) {
+        let page = reminders ? "Privacy_Reminders" : "Privacy_Calendars"
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(page)") {
             NSWorkspace.shared.open(url)
         }
     }

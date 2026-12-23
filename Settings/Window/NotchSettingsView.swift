@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// Layout & Modules (SPEC §10.3): reorder and hide the top-bar buttons; sizes.
-struct LayoutSettingsView: View {
+/// Settings › Notch (SPEC §10.3): the buttons beside the open notch, the bars beside the closed one, sizes.
+struct NotchSettingsView: View {
     @Bindable private var store = SettingsStore.shared
 
     var body: some View {
+        let hasBattery = BatteryService.shared.isPresent
         Form {
             Section {
                 moduleRows(\.leftModules)
@@ -14,8 +15,25 @@ struct LayoutSettingsView: View {
                 Text("Drag to reorder, or use the arrows. Brightness buttons also hide on their own when they can't work (external screen, lid closed).")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            Section("Right of the notch") {
-                moduleRows(\.rightModules)
+            Section {
+                moduleRows(\.rightModules, except: hasBattery ? [] : [.battery])
+            } header: {
+                Text("Right of the notch")
+            } footer: {
+                if !hasBattery {
+                    Text("This Mac has no battery, so there's no battery item.").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            Section("Bars beside the closed notch") {
+                Stepper(value: $store.settings.musicBarCount, in: 3...8) {
+                    LabeledContent("Number of bars", value: "\(store.settings.musicBarCount)")
+                }
+                LabeledSlider(title: "Speed", value: $store.settings.musicBarSpeed, range: 0.3...2.5,
+                              format: { String(format: "%.1f×", $0) })
+                Picker("Colour", selection: $store.settings.musicBarsUseArtworkColor) {
+                    Text("From the album cover").tag(true)
+                    Text("White").tag(false)
+                }
             }
             Section("Size") {
                 if store.settings.appStyle == .widget {
@@ -31,9 +49,9 @@ struct LayoutSettingsView: View {
         }
     }
 
-    private func moduleRows(_ group: WritableKeyPath<AppSettings, [TopModule]>) -> some View {
+    private func moduleRows(_ group: WritableKeyPath<AppSettings, [TopModule]>, except: [TopModule] = []) -> some View {
         let list = store.settings[keyPath: group]
-        return ForEach(list) { module in
+        return ForEach(list.filter { !except.contains($0) }) { module in
             let i = list.firstIndex(of: module) ?? 0
             HStack {
                 Image(systemName: "line.3.horizontal").foregroundStyle(.tertiary)
@@ -44,14 +62,15 @@ struct LayoutSettingsView: View {
                         store.settings.hiddenModules.removeAll { $0 == module }
                         if !on { store.settings.hiddenModules.append(module) }
                     }))
-                Spacer()
-                Button { move(group, i, -1) } label: { Image(systemName: "chevron.up") }
-                    .buttonStyle(.borderless).disabled(i == 0)
-                Button { move(group, i, 1) } label: { Image(systemName: "chevron.down") }
-                    .buttonStyle(.borderless).disabled(i == list.count - 1)
+                if except.isEmpty {
+                    MoveButtons(name: module.title, index: i, count: list.count) { move(group, i, $0) }
+                }
             }
         }
-        .onMove { from, to in store.settings[keyPath: group].move(fromOffsets: from, toOffset: to) }
+        .onMove { from, to in
+            guard except.isEmpty else { return }
+            store.settings[keyPath: group].move(fromOffsets: from, toOffset: to)
+        }
     }
 
     private func move(_ group: WritableKeyPath<AppSettings, [TopModule]>, _ i: Int, _ d: Int) {

@@ -15,11 +15,11 @@ Confidence tags used in this document:
 
 A notch app in the style of a "Dynamic Island" for macOS. It lives around the MacBook's physical notch (and draws a fake notch on screens without one). Closed, it shows the album cover and either animated bars or a running timer/stopwatch. On hover, it springs open into a panel with:
 
-- **Top bar:** Home/Files tabs, screen brightness, keyboard brightness (left of the notch); Timer, Stopwatch selectors (right of the notch).
+- **Top bar:** Home/Files tabs, screen brightness, keyboard brightness (left of the notch); battery and Open Settings (right of the notch, v0.7).
 - **Home tab:** Spotify now-playing (cover, title, artist, progress, transport controls), system volume and output-device picker, and a timer/stopwatch panel (v0.7: swipe between the two).
 - **Files tab:** a temporary file shelf with AirDrop and a Trash drop zone.
 
-Everything visual is customizable from a separate macOS-style Settings window: themes, colors, corner radii, shadows, icon size, slider styles, module order, and full spring parameters for each animation.
+Everything visual is customizable from a separate macOS-style Settings window with a live preview (v0.7): style, tint, corner radii, shadows, icon size, slider styles, module order, and full spring parameters for each animation.
 
 ---
 
@@ -139,7 +139,7 @@ Do **not** close while:
 
 ```
  ╭─fillet                                                              fillet─╮
- │ [⌂|🗂] [☀︎] [⌨︎☀︎]   ████ real notch ████   [⏲ timer] [⏱ stopwatch]             │  ← top bar (height = notch height)
+ │ [⌂|🗂] [☀︎] [⌨︎☀︎]   ████ real notch ████   [battery] [⚙︎ settings]              │  ← top bar (height = notch height)
  │ ┌──────────┐  🔈━━━━━━━●━━━━━━  [output]         ┌───────────────────────┐ │
  │ │          │  Song name                          │  [chips / name]       │ │
  │ │  COVER   │  Artist                             │    12:34.56           │ │  ← right tool panel
@@ -159,24 +159,25 @@ Do **not** close while:
   - The Files tab and the ringing alarm replace the row; they are never narrower than media + timer.
   - Clicks: only the pills and the widgets' area take them. Hover: the notch also stays open in the see-through space between a pill and a small widget.
   - Media player: cover 118 pt, 13 pt from the left, top and bottom, 13 pt corners (concentric). Right column about 146 pt: title/artist and device button, controls (previous, play, next prominent), song bar, volume.
-  - Surface: Liquid Glass on macOS 26; blurred material on macOS 14/15; opaque dark fill with Reduce Transparency. The theme's tint reaches every widget and the pills.
+  - Surface: Liquid Glass on macOS 26; blurred material on macOS 14/15; opaque dark fill with Reduce Transparency. The tint, the glass variant, its transparency and the shadow reach every widget and the pills. The widgets' shadow is the theme's, softened (opacity × 0.8, blur × 3 up to 40, offset × 1.25).
+  - When v0.6 floating widgets are converted, the glass is set to Regular at full strength: that's what v0.6 always drew there, whatever the theme said.
 - **Paused cover (v0.7, both styles):** the open cover shrinks to 85 % around its centre with a gentle spring, and grows back on play. Not darkened.
 - **Floating widgets (v0.6; the Widget style since v0.7, whose sizes above win):** the open notch has no background shape at all: the top-bar groups sit in two glass pills (outer edges aligned with the widgets below) and the music and tool panels are separate clear-glass tiles with a Control Center-style bevel and a soft shadow. The notch shape itself never grows: opening, the widgets spring out of the notch one after the other (Open spring) and the cover grows out of the closed cover; closing, they shrink back (Close spring). The music tile uses an iPhone-player layout: cover as tall as the tile (same gap left, top and bottom), title/artist with a round glass output-device button, big previous/play/next (size from "Music controls" icon size; shuffle/repeat smaller), a thicker progress bar with time left as "−m:ss", and a smaller volume bar at the bottom.
 - Top corners have **outward concave fillets** that merge into the menu bar (as in the drawing). Bottom corners are rounded.
 - **Top bar left group** (left of the real notch), default order: Home/Files toggle (Boring-Notch style pair of icons), Screen brightness, Keyboard brightness.
-- **Top bar right group** (right of the real notch), default order: Timer, Stopwatch. The selected tool is highlighted; clicking selects which tool the right panel shows.
+- **Top bar right group** (right of the real notch), since v0.7: Battery (percentage and icon; off by default, also for people updating) and Open Settings (on). The battery follows macOS's power notifications, never polls, and hides on Macs without one. (Before v0.7: Timer and Stopwatch selectors, replaced by the swipe and the dots.)
 - Both groups are reorderable and individually hideable in Settings (§10).
 - **Timer/stopwatch pages (v0.7):** a sideways two-finger swipe moves between timer and stopwatch: the page follows the fingers, then snaps; one page per swipe, momentum ignored. Each gesture is locked to one direction from its first 4 pt (`SwipeRouter`, which sees the panel's scroll events before any view), so vertical scrolling still changes the digits and scrolls the laps. Two clickable page dots do the same.
 - **Right tool panel on open:** the running timer/stopwatch if any (same priority as §4.1), otherwise the last tool used.
 
 ### 4.4 Background & shadow (open state)
 - If artwork exists: background = **dominant color of the cover** (§5.4), filling the whole open shape. **No fade around the notch** (removed at the user's request after M3; the earlier oval and short-rectangle fades were tried and rejected).
-- No artwork / nothing playing: background = theme's fallback color (default **pure black**).
+- No artwork / nothing playing: background = **pure black**.
 - Outer shadow under the open notch: theme setting (default black, opacity 0.35, radius 12, y-offset 4 [Guess]), similar to Boring Notch's faint shadow.
-- Closed state is always pure black (no tint), so it blends with the notch. Exception (v0.3): a Liquid Glass theme with "Glass also when closed" on.
+- Closed state is always pure black (no tint), so it blends with the notch. Exception: with Liquid Glass it's always glass too (fixed in v0.7; a switch before).
 - **Closed wings (v0.6):** sized by their content, no width setting. Left wing = as wide as the closed notch is tall, so the cover has the same gap on every side; right wing = the bars or the time plus the same gap on both sides (resizes as the time gets longer or shorter).
 - **Liquid Glass surface (v0.3, user request):** a theme's `surfaceStyle` can be `liquidGlass`. On macOS 26+ the notch shape is drawn with `glassEffect` inside a `GlassEffectContainer` (stable `glassEffectID`), its shape animated with the open/close springs; macOS 14/15 fall back to `.ultraThinMaterial`. Options: variant regular/clear, tint (none or colour + intensity; the artwork colour wins while music plays if "Use artwork colour" is on), dimming layer for legibility, glass when closed (default off). Inside the notch the colour scheme is forced to dark. Inner buttons keep their soft highlights (no glass on glass) except in the Widget style (v0.7; "Control Center style" in v0.6): there panels and filled buttons are glass with a bright bevelled edge, the glass shade can be Automatic (follows the Mac's light/dark mode), Light or Dark, and icons get a soft shadow. The output-device list is glass too, and any click outside it closes it.
-- Text/icons stay legible: the dominant color is darkened until white text passes a contrast ratio of 4.5:1 (setting "Max background brightness").
+- Text/icons stay legible: the dominant color is darkened until white text passes a contrast ratio of 4.5:1 (maximum background brightness, fixed at 20.5 % luminance since v0.7, about 4.1:1; chosen by the user). The limit applies to picked tint colours too.
 
 ---
 
@@ -197,7 +198,7 @@ Spotify's AppleScript interface, **not** MediaRemote (which is restricted since 
 ### 5.2 Media UI (Home tab)
 - Cover (left, rounded; theme radius).
 - Volume row **directly under the real notch, above the song info**: speaker icon (click = mute toggle), system volume slider, output-device button (§6).
-- Song name and artist. Long titles scroll as a marquee on hover (setting: marquee on/off).
+- Song name and artist. Long titles always scroll as a marquee on hover.
 - Progress slider (draggable; seeks on release) with current time on the left and length on the right.
 - Controls: shuffle, previous, play/pause, next, repeat.
 - **Repeat** is an on/off toggle. Spotify exposes only a boolean, so "repeat one track" is not available from the notch [Likely]. Verify in M0; if a three-state value turns out to be readable, show it.
@@ -269,7 +270,7 @@ Removed in v0.7. A saved state whose last tool was the counter opens on the time
 ### 7.5 Calendar (v0.7)
 - **Data:** EventKit, full access to events and reminders. Read off the main thread, and only while a calendar is on screen; changes made meanwhile mark it as old. Follows EventKit's change notification, midnight and time-zone changes.
 - **Permission:** never asked at launch. Asked by the widget's "Allow calendar access" button or when the calendar is switched on in Settings. If refused, the widget says so with a button to System Settings.
-- **Look:** month (bold) and year top left; day disc beside them; below, the selected day's list: a bar in the calendar's original colour, title on up to two lines, location, start and end times. All-day events first. Events that ended today are dimmed. Reminders have a round checkbox in their list's colour. Reminders already done and declined invitations aren't shown; one ticked in the notch stays until the list is shown again. Clicking an event opens it in Calendar. The list starts at the first event that hasn't ended.
+- **Look:** month (bold) and year top left; day disc beside them; below, the selected day's list: a bar in the calendar's original colour, title on up to two lines, location, start and end times. All-day events first. Events that ended today are dimmed. Reminders have a round checkbox in their list's colour. Reminders already done (option) and declined invitations aren't shown; one ticked in the notch stays until the list is shown again. Clicking an event opens it in Calendar. The list starts at the first event that hasn't ended, ignoring all-day ones (option).
 - **Day disc:** 10 days back to 10 ahead, drawn as the rim of a disc seen from the front. A sideways two-finger swipe anywhere on the calendar turns it (vertical scrolls the list, same `SwipeRouter` as §4.3); it glides, settles on a day, gives way softly at the ends, ticks the trackpad once per day. Clicking a day turns to it. Opening the notch goes back to today. Flat, without glide, with Reduce Motion.
 - **Where:** Widget: on by default. Classic: off by default; a 240 pt block right of the timer/stopwatch, and the open notch gets that much wider (never wider than the screen).
 
@@ -312,19 +313,24 @@ Also configurable: hover-open delay (default 0.08 s since v0.6) and close delay 
 
 A macOS-style window (SwiftUI, sidebar navigation like System Settings). Changes apply **live**.
 
-1. **General:** launch at login (toggle), show notch on all screens / main display only, show fake notch when idle, menu-bar icon on/off, hover-open delay, close delay, "paused music stays visible for N minutes".
-2. **Appearance:** Style (Classic / Widget, v0.7), Show calendar (for the current style, v0.7), then **Themes:** theme list; built-in "Default" (since v0.3 its values are the user's own settings: Liquid Glass, clear variant, glass also when closed, capsule knobs; `Theme()` keeps the v0.2 values as fallbacks for missing keys; editable in place since v0.3, with "Reset to Original"; edits saved as themes/default.json; its Surface can be Solid or Liquid Glass, so there is no separate glass theme) + user themes; create, duplicate, rename, delete; **export/import as JSON**. A theme contains:
-   - **Colors:** fallback background, primary text, secondary text, accent, icon color, slider track, slider fill, slider knob, use-artwork-color toggle, artwork intensity, max background brightness.
-   - **Corner rounding:** closed bottom radius, cover radius (open), cover radius (closed), button radius. (Top fillet and open bottom radius were removed from Settings in v0.6; themes keep their values.)
-   - **Shadow:** on/off, color, opacity, radius, y-offset.
-   - **Surface:** Solid / Liquid Glass, glass shade (Automatic/Light/Dark, v0.6), glass variant, transparency (Clear ↔ Tinted), tint + intensity, dimming, glass when closed. (Control Center style and floating widgets follow the Style since v0.7.).
-   - **Icon size** (top bar and controls separately).
-   - **Sliders:** height, knob size, knob shape (circle / capsule / none), knob visible only on hover, **knob shadow** (a soft shadow under the knob, its colour unchanged; default on, v0.4), fill style (solid / artwork color).
-3. **Layout & Modules:** drag-to-reorder the left and right top-bar groups; show/hide each module (Home/Files, Screen brightness, Keyboard brightness, Timer, Stopwatch); open width/height in Classic, one widget size in Widget (v0.7) (closed wing width removed in v0.6: the wings size themselves).
+1. **General:** launch at login (toggle), show notch on all screens / main display only, show fake notch when idle, menu-bar icon on/off, "paused music stays visible for N minutes".
+2. **Appearance (v0.7):** a **live preview** pinned at the top, then the options.
+   - **Preview:** the real notch views, scaled to fit, over a drawn wallpaper, with an Open / Closed switch (some options only show when closed). macOS draws glass differently inside a normal window, so the preview lives in its own transparent panel attached to the Settings window; that panel ignores the mouse, so nothing in it can control music, timers or reminders. Sample song when no music is active, sample events without calendar access. In Widget, dragging a widget reorders the row.
+   - **Style:** Classic / Widget.
+   - **Classic:** Look (Solid / Liquid Glass); with Liquid Glass: Glass (Regular / Clear), Transparency; Tint; Sliders; Corner rounding (closed bottom corners, cover open, cover closed, buttons); Shadow; Icon size.
+   - **Widget:** the three widgets with a switch and arrows (one always stays on); Glass, Transparency; Tint; Sliders; Shadow; Icon size.
+   - **Tint:** Clear (plain glass, or black in Solid) / Solid colour / Artwork (the cover's colour while music is active, none otherwise), with an intensity that Solid and Liquid Glass each remember. Stored in the older keys: `useArtworkColor` → Artwork, else `glassTintEnabled` → Solid colour, else Clear.
+   - **Sliders:** height, knob size, shape, only on hover, knob shadow, fill (white / artwork colour).
+   - **No longer in Settings, the same for everyone** (`Theme.withFixedValues`, from `Theme.default`): all text, icon, accent and slider colours, background colour, maximum background brightness, glass shade (Automatic), darkening (none), glass when closed (on).
+   - **Themes** have no list any more: the selected theme is the one being edited. Theme files stay on disk, unused values included. "Reset all settings" sets the edited look aside as `default.before-reset.json.bak`.
+3. **Notch:** left and right top-bar groups (switch, drag or arrows); bars beside the closed notch (count, speed, colour); size: open width/height in Classic, one widget size in Widget.
 4. **Animations:** Open and Close springs (§9), duration and bounce, with reset.
-5. **Music:** Spotify permission status and button; bars count, speed and color source; marquee on/off.
+5. **Media Player:** Source: Spotify / Apple Music / Now Playing (only Spotify is available until stage 4 of v0.7).
 6. **Timers:** starred times (list, remove); alarm sound picker, import, preview; alarm volume.
-7. **Advanced:** feature availability report (Brightness API ✓/✗, Keyboard API ✓/✗, Spotify permission, Notifications permission), debug geometry overlay, reset all settings, open data folder.
+7. **Calendar:** Show calendar (for the current style; in Widget the same switch as in Appearance); Hide completed reminders (on), Hide all-day events (off), Auto-scroll to next event (on), Always show full event titles (off); then every calendar and reminders list with a switch in its colour (all on at first), or a message and a button when access is missing.
+8. **Advanced:** opening and closing (hover delay, close delay); feature report (screen and keyboard brightness, selected media source, calendar, reminders, notifications); debug geometry overlay; open data folder; reset all settings.
+
+Closing the window takes its views down, so nothing keeps drawing.
 
 ---
 
@@ -335,7 +341,7 @@ Folder: `~/Library/Application Support/FontaDynamicNotch/`
 | File | Content | Write policy |
 |---|---|---|
 | `settings.json` | `AppSettings` (Codable, versioned with `schemaVersion`) | debounced 0.5 s after change |
-| `themes/*.json` | one file per user theme | on save |
+| `themes/*.json` | the look (`default.json`), plus any themes made before v0.7 | on save |
 | `state.json` | timers (length, run state, starred), selected timer, stopwatch, last selected tool | debounced 0.5 s + on quit + on sleep |
 | `sounds/` | imported alarm sounds | on import |
 

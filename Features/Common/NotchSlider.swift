@@ -13,6 +13,7 @@ struct NotchSlider: View {
     /// true when a drag starts, false when it ends.
     var onEditingChanged: ((Bool) -> Void)? = nil
 
+    @Environment(\.notchMusic) private var previewMusic
     @State private var dragValue: Double?
     @State private var hovering = false
 
@@ -77,7 +78,7 @@ struct NotchSlider: View {
     }
 
     private var fillColor: Color {
-        if theme.sliderFillStyle == .artwork, let c = SpotifyService.shared.artworkColor { return c.lightenedForBars.color }
+        if theme.sliderFillStyle == .artwork, let c = (previewMusic ?? SpotifyService.shared).artworkColor { return c.lightenedForBars.color }
         return theme.sliderFill
     }
 }

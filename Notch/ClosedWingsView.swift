@@ -6,7 +6,8 @@ struct ClosedWingsView: View {
     let model: NotchViewModel
     let settings: AppSettings
     let coverNamespace: Namespace.ID
-    private var spotify: SpotifyService { .shared }
+    @Environment(\.notchMusic) private var previewMusic
+    private var spotify: any MusicPlaying { previewMusic ?? SpotifyService.shared }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.notchFloating) private var floating
 
@@ -124,7 +125,8 @@ struct OpenCover: View {
     let radius: CGFloat
     let side: CGFloat
     let namespace: Namespace.ID
-    private var spotify: SpotifyService { .shared }
+    @Environment(\.notchMusic) private var previewMusic
+    private var spotify: any MusicPlaying { previewMusic ?? SpotifyService.shared }
     @State private var shrunk = false
 
     var body: some View {

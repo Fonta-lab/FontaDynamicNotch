@@ -3,10 +3,11 @@ import SwiftUI
 enum SettingsSection: String, CaseIterable, Identifiable {
     case general = "General"
     case appearance = "Appearance"
-    case layout = "Layout & Modules"
+    case notch = "Notch"
     case animations = "Animations"
-    case music = "Music"
+    case media = "Media Player"
     case timers = "Timers"
+    case calendar = "Calendar"
     case advanced = "Advanced"
 
     var id: String { rawValue }
@@ -15,9 +16,10 @@ enum SettingsSection: String, CaseIterable, Identifiable {
         switch self {
         case .general: "gearshape"
         case .appearance: "paintpalette"
-        case .layout: "rectangle.3.group"
+        case .notch: "rectangle.topthird.inset.filled"
         case .animations: "wand.and.stars"
-        case .music: "music.note"
+        case .media: "music.note"
+        case .calendar: "calendar"
         case .timers: "timer"
         case .advanced: "wrench.and.screwdriver"
         }
@@ -25,7 +27,9 @@ enum SettingsSection: String, CaseIterable, Identifiable {
 }
 
 struct SettingsView: View {
-    @State private var section: SettingsSection? = .general
+    /// The page shown last, so reopening the window goes back to it.
+    private static var last = SettingsSection.general
+    @State private var section: SettingsSection? = SettingsView.last
 
     var body: some View {
         NavigationSplitView {
@@ -38,9 +42,10 @@ struct SettingsView: View {
                 switch section ?? .general {
                 case .general: GeneralSettingsView()
                 case .appearance: AppearanceSettingsView()
-                case .layout: LayoutSettingsView()
+                case .notch: NotchSettingsView()
                 case .animations: AnimationSettingsView()
-                case .music: MusicSettingsView()
+                case .media: MediaPlayerSettingsView()
+                case .calendar: CalendarSettingsView()
                 case .timers: TimerSettingsView()
                 case .advanced: AdvancedSettingsView()
                 }
@@ -48,6 +53,7 @@ struct SettingsView: View {
             .formStyle(.grouped)
             .navigationTitle(section?.rawValue ?? "")
         }
+        .onChange(of: section) { _, s in if let s { Self.last = s } }
     }
 }
 

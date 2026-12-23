@@ -8,6 +8,22 @@ enum AppStyle: String, Codable, CaseIterable, Sendable { case classic, widget }
 enum NotchWidget: String, Codable, CaseIterable, Identifiable, Sendable {
     case media, timer, calendar
     var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .media: "Media player"
+        case .timer: "Timer and stopwatch"
+        case .calendar: "Calendar"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .media: "music.note"
+        case .timer: "timer"
+        case .calendar: "calendar"
+        }
+    }
 }
 
 /// Sizes of the Widget style at 100 %, in points. Everything is multiplied by one scale, so the
@@ -40,6 +56,14 @@ enum WidgetMetrics {
     /// The optional calendar block of the Classic style.
     static let classicCalendarWidth: CGFloat = 240
 
+    /// Where each widget starts in the row (at 100 %), in this order.
+    static func slots(_ widgets: [NotchWidget]) -> [NotchWidget: CGFloat] {
+        var x: CGFloat = 0
+        var result: [NotchWidget: CGFloat] = [:]
+        for w in widgets { result[w] = x; x += width(w) + gap }
+        return result
+    }
+
     static func rowWidth(_ widgets: [NotchWidget]) -> CGFloat {
         widgets.map(width).reduce(0, +) + gap * CGFloat(max(0, widgets.count - 1))
     }
@@ -49,7 +73,7 @@ extension Theme {
     /// The theme as the chosen style draws it. The style decides the surface and whether widgets
     /// float; what the theme file says about those is kept but not used.
     func styled(_ style: AppStyle) -> Theme {
-        var t = self
+        var t = withFixedValues()
         let widget = style == .widget
         if widget { t.surfaceStyle = .liquidGlass }
         t.glassButtons = widget

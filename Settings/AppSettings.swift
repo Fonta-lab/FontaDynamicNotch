@@ -2,7 +2,7 @@ import Foundation
 
 /// A button in the open notch's top bar (SPEC §10.3).
 enum TopModule: String, Codable, CaseIterable, Identifiable, Sendable {
-    case homeFiles, screenBrightness, keyboardBrightness, timer, stopwatch
+    case homeFiles, screenBrightness, keyboardBrightness, battery, openSettings
     var id: String { rawValue }
 
     var title: String {
@@ -10,8 +10,8 @@ enum TopModule: String, Codable, CaseIterable, Identifiable, Sendable {
         case .homeFiles: "Home / Files"
         case .screenBrightness: "Screen brightness"
         case .keyboardBrightness: "Keyboard brightness"
-        case .timer: "Timer"
-        case .stopwatch: "Stopwatch"
+        case .battery: "Battery"
+        case .openSettings: "Open Settings"
         }
     }
 
@@ -20,21 +20,27 @@ enum TopModule: String, Codable, CaseIterable, Identifiable, Sendable {
         case .homeFiles: "house.fill"
         case .screenBrightness: "sun.max.fill"
         case .keyboardBrightness: "light.max"
-        case .timer: "timer"
-        case .stopwatch: "stopwatch"
-        }
-    }
-
-    var tool: Tool? {
-        switch self {
-        case .timer: .timer
-        case .stopwatch: .stopwatch
-        default: nil
+        case .battery: "battery.75percent"
+        case .openSettings: "gearshape.fill"
         }
     }
 
     static let defaultLeft: [TopModule] = [.homeFiles, .screenBrightness, .keyboardBrightness]
-    static let defaultRight: [TopModule] = [.timer, .stopwatch]
+    static let defaultRight: [TopModule] = [.battery, .openSettings]
+}
+
+/// Where the music comes from (v0.7). Only Spotify works until the other two are built.
+enum MediaSource: String, Codable, CaseIterable, Identifiable, Sendable {
+    case spotify, appleMusic, nowPlaying
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .spotify: "Spotify"
+        case .appleMusic: "Apple Music"
+        case .nowPlaying: "Now Playing"
+        }
+    }
+    var isAvailable: Bool { self == .spotify }
 }
 
 /// Which alarm sound plays: a macOS sound or one the user imported (copied into sounds/).
@@ -77,10 +83,17 @@ struct AppSettings: Codable, Equatable, Sendable {
     var appStyle = AppStyle.classic
     var selectedThemeID = Theme.defaultID
     // Music
+    var mediaSource = MediaSource.spotify
     var musicBarCount = 5
     var musicBarSpeed: Double = 0.63
     var musicBarsUseArtworkColor = true
-    var marqueeEnabled = true
+    // Calendar
+    var hideCompletedReminders = true
+    var hideAllDayEvents = false
+    var scrollToNextEvent = true
+    var showFullEventTitles = false
+    /// Calendars and reminder lists switched off, by EventKit identifier. New ones start on.
+    var hiddenCalendars: [String] = []
     // Timers
     var alarmSound = AlarmSoundRef()
     var alarmVolume: Double = 1.0
@@ -90,7 +103,7 @@ struct AppSettings: Codable, Equatable, Sendable {
     // Layout & modules
     var leftModules = TopModule.defaultLeft
     var rightModules = TopModule.defaultRight
-    var hiddenModules: [TopModule] = []
+    var hiddenModules: [TopModule] = [.battery]
     var openWidth: Double = 640
     var openHeight: Double = 176
     /// Classic's optional calendar block (in Widget it's one of the widgets).
@@ -128,7 +141,12 @@ struct AppSettings: Codable, Equatable, Sendable {
         musicBarCount = v(.musicBarCount, d.musicBarCount)
         musicBarSpeed = v(.musicBarSpeed, d.musicBarSpeed)
         musicBarsUseArtworkColor = v(.musicBarsUseArtworkColor, d.musicBarsUseArtworkColor)
-        marqueeEnabled = v(.marqueeEnabled, d.marqueeEnabled)
+        mediaSource = v(.mediaSource, d.mediaSource)
+        hideCompletedReminders = v(.hideCompletedReminders, d.hideCompletedReminders)
+        hideAllDayEvents = v(.hideAllDayEvents, d.hideAllDayEvents)
+        scrollToNextEvent = v(.scrollToNextEvent, d.scrollToNextEvent)
+        showFullEventTitles = v(.showFullEventTitles, d.showFullEventTitles)
+        hiddenCalendars = v(.hiddenCalendars, d.hiddenCalendars)
         alarmSound = v(.alarmSound, d.alarmSound)
         alarmVolume = v(.alarmVolume, d.alarmVolume)
         animations = v(.animations, d.animations)
@@ -136,6 +154,9 @@ struct AppSettings: Codable, Equatable, Sendable {
         leftModules = Self.cleaned(list(.leftModules, d.leftModules), allowed: TopModule.defaultLeft)
         rightModules = Self.cleaned(list(.rightModules, d.rightModules), allowed: TopModule.defaultRight)
         hiddenModules = list(.hiddenModules, d.hiddenModules)
+        // Settings from before v0.7 don't know the battery: it starts off for them too.
+        let knowsBattery = (try? c.decode([String].self, forKey: .rightModules))?.contains(TopModule.battery.rawValue) ?? false
+        if !knowsBattery, !hiddenModules.contains(.battery) { hiddenModules.append(.battery) }
         openWidth = v(.openWidth, d.openWidth)
         openHeight = v(.openHeight, d.openHeight)
         classicCalendar = v(.classicCalendar, d.classicCalendar)
@@ -167,15 +188,29 @@ struct AppSettings: Codable, Equatable, Sendable {
         get { appStyle == .classic ? classicCalendar : visibleWidgets.contains(.calendar) }
         set {
             if appStyle == .classic { classicCalendar = newValue; return }
-            guard newValue || visibleWidgets != [.calendar] else { return }
-            hiddenWidgets.removeAll { $0 == .calendar }
-            if !newValue { hiddenWidgets.append(.calendar) }
+            setWidget(.calendar, visible: newValue)
         }
     }
 
-    /// Whether the timer/stopwatch panel is on screen (always in Classic).
-    var showsToolPanel: Bool { appStyle == .classic || visibleWidgets.contains(.timer) }
+    /// Switches a widget on or off; the last one stays on.
+    mutating func setWidget(_ widget: NotchWidget, visible: Bool) {
+        guard visible || visibleWidgets != [widget] else { return }
+        // If the list had hidden all of them, one was showing anyway: write down what's really shown.
+        let shown = visibleWidgets
+        hiddenWidgets = widgetOrder.filter { $0 == widget ? !visible : !shown.contains($0) }
+    }
 
-    /// The top bar's tool buttons in the user's order, without hidden ones.
-    var visibleTools: [Tool] { rightModules.filter(isVisible).compactMap(\.tool) }
+    /// Puts the visible widgets in this order; hidden ones keep their place.
+    mutating func reorderVisibleWidgets(_ order: [NotchWidget]) {
+        var next = order.makeIterator()
+        let shown = Set(visibleWidgets)
+        guard Set(order) == shown else { return }
+        widgetOrder = widgetOrder.map { shown.contains($0) ? next.next() ?? $0 : $0 }
+    }
+
+    /// Whether the calendar shows this item, by the options in Settings › Calendar. (Completed
+    /// reminders are decided by the list, which keeps the ones just ticked.)
+    func shows(_ item: CalendarItem) -> Bool {
+        !(hideAllDayEvents && item.isAllDay && item.kind == .event) && !hiddenCalendars.contains(item.listID)
+    }
 }

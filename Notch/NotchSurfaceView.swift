@@ -3,7 +3,6 @@ import SwiftUI
 /// Everything drawn behind the notch content, in the notch shape: shadow and background.
 /// Solid themes: black fill + artwork/fallback colour (unchanged since v0.2).
 /// Liquid Glass themes: real glass on macOS 26+, a blurred material on macOS 14/15.
-/// Used by the notch itself and by the live preview in Settings › Appearance.
 struct NotchSurfaceView: View {
     let shape: NotchShape
     let theme: Theme
@@ -34,15 +33,10 @@ struct NotchSurfaceView: View {
                 .opacity(isOpen && floating ? 0 : 1)   // the widgets have their own backgrounds
                 .shadow(color: theme.shadowColor.opacity(isOpen && !floating && theme.shadowEnabled ? theme.shadowOpacity : 0),
                         radius: theme.shadowRadius, y: theme.shadowYOffset)
-            NotchBackgroundView(theme: theme, color: solidBackground)
+            NotchBackgroundView(theme: theme, color: theme.solidTint(artwork: artwork))
                 .clipShape(shape)
                 .opacity(isOpen && !floating ? 1 : 0)   // closed is always pure black
         }
-    }
-
-    private var solidBackground: Color? {
-        guard theme.useArtworkColor, let artwork else { return nil }
-        return artwork.scaled(theme.artworkIntensity).darkened(toMaxLuminance: theme.maxBackgroundLuminance).color
     }
 
     // MARK: Glass

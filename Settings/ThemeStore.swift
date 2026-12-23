@@ -1,9 +1,9 @@
 import Foundation
 import Observation
 
-/// The built-in Default theme plus the user's themes (one JSON file each in themes/).
-/// The built-in theme can be edited in place: the edited copy is saved as themes/<built-in id>.json
-/// and "Reset" brings back the original. The selected theme applies live to every notch.
+/// The look chosen in Settings › Appearance, saved as a theme file (themes/<id>.json). Since v0.7 there's
+/// no theme list: the theme that was selected is the one being edited, and any others stay on disk.
+/// Changes apply live to every notch.
 @MainActor @Observable
 final class ThemeStore {
     static let shared = ThemeStore()
@@ -70,18 +70,6 @@ final class ThemeStore {
 
     // MARK: Editing
 
-    /// Creates a copy of a theme and selects it.
-    @discardableResult
-    func duplicate(_ theme: Theme) -> Theme {
-        var t = theme
-        t.id = UUID().uuidString
-        t.name = uniqueName(theme.id == Theme.defaultID ? "My theme" : "\(theme.name) copy")
-        userThemes.append(t)
-        save(t)
-        SettingsStore.shared.settings.selectedThemeID = t.id
-        return t
-    }
-
     func update(_ theme: Theme) {
         if theme.isBuiltIn {
             guard builtIns.first(where: { $0.id == theme.id }) != theme else { return }
@@ -95,64 +83,21 @@ final class ThemeStore {
         save(theme)
     }
 
-    /// True if a built-in theme was edited.
-    func isEdited(_ id: String) -> Bool {
-        guard let edit = builtInEdits[id] else { return false }
-        return Theme.builtIns.first { $0.id == id } != edit
-    }
-
-    /// Brings a built-in theme back to its original values.
-    func resetBuiltIn(_ id: String) {
-        guard builtInEdits.removeValue(forKey: id) != nil else { return }
+    /// "Reset all settings": back to the original look. The edited theme is set aside, not deleted.
+    func resetLook() {
+        let id = Theme.defaultID
         saveTasks[id]?.cancel()
+        guard builtInEdits.removeValue(forKey: id) != nil else { return }
         let url = Self.folder.appendingPathComponent("\(id).json")
-        Task.detached(priority: .utility) { try? FileManager.default.removeItem(at: url) }
-    }
-
-    func delete(_ id: String) {
-        guard let i = userThemes.firstIndex(where: { $0.id == id }) else { return }
-        userThemes.remove(at: i)
-        if SettingsStore.shared.settings.selectedThemeID == id {
-            SettingsStore.shared.settings.selectedThemeID = Theme.defaultID
-        }
-        let url = Self.folder.appendingPathComponent("\(id).json")
-        Task.detached(priority: .utility) { try? FileManager.default.removeItem(at: url) }
-    }
-
-    // MARK: Import / export
-
-    /// Adds a theme from a JSON file (missing keys get defaults; it always gets a new id).
-    func importTheme(from url: URL) async -> Bool {
-        let decoded = await Task.detached(priority: .userInitiated) { () -> Theme? in
-            guard let data = try? Data(contentsOf: url) else { return nil }
-            return try? JSONDecoder().decode(Theme.self, from: data)
-        }.value
-        guard var t = decoded else { return false }
-        t.id = UUID().uuidString
-        t.name = uniqueName(t.name.isEmpty ? "Imported theme" : t.name)
-        userThemes.append(t)
-        save(t)
-        SettingsStore.shared.settings.selectedThemeID = t.id
-        return true
-    }
-
-    func export(_ theme: Theme, to url: URL) {
+        let aside = Self.folder.appendingPathComponent("\(id).before-reset.json.bak")
         Task.detached(priority: .utility) {
-            let enc = JSONEncoder()
-            enc.outputFormatting = [.prettyPrinted, .sortedKeys]
-            if let data = try? enc.encode(theme) { try? data.write(to: url, options: .atomic) }
+            guard FileManager.default.fileExists(atPath: url.path) else { return }
+            try? FileManager.default.removeItem(at: aside)
+            try? FileManager.default.moveItem(at: url, to: aside)
         }
     }
 
     // MARK: Private
-
-    private func uniqueName(_ base: String) -> String {
-        let names = Set(all.map(\.name))
-        if !names.contains(base) { return base }
-        var n = 2
-        while names.contains("\(base) \(n)") { n += 1 }
-        return "\(base) \(n)"
-    }
 
     /// Debounced per theme (sliders change values many times a second).
     private func save(_ theme: Theme) {

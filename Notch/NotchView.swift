@@ -3,7 +3,7 @@ import SwiftUI
 struct NotchView: View {
     let model: NotchViewModel
     private var settings: AppSettings { SettingsStore.shared.settings }
-    private var spotify: SpotifyService { .shared }
+    private var spotify: any MusicPlaying { model.music }
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Namespace private var coverNamespace
@@ -60,9 +60,11 @@ struct NotchView: View {
         .environment(\.notchGlassControls, glassControls)
         .environment(\.notchGlassScheme, t.glassColorScheme(system: colorScheme))
         .environment(\.notchFloating, floating)
-        .environment(\.notchWidgetSurface, surface)
-        .environment(\.notchWidgetTint, floating ? t.glassTint(artwork: spotify.isMusicActive ? spotify.artworkColor : nil) : nil)
-        .environment(\.notchWidgetDimming, t.glassDimming)
+        .environment(\.notchWidgetLook, WidgetLook(
+            surface: surface, tint: floating ? t.glassTint(artwork: spotify.isMusicActive ? spotify.artworkColor : nil) : nil,
+            theme: t))
+        .environment(\.notchMusic, spotify)
+        .environment(\.notchIsPreview, model.isPreview)
         .environment(\.notchSwipes, model.swipes)
         .environment(\.notchPointer, model.pointer)
         .environment(\.notchActions, NotchActions(
@@ -127,7 +129,7 @@ struct OpenContentView: View {
         let theme = model.theme.forWidgets(scale: k)
         let pageWidth = model.geometry.pageRect.width - WidgetMetrics.sideMargin * 2 * k
         return Group {
-            if alarm.isRinging {
+            if alarm.isRinging, !model.isPreview {
                 AlarmView(theme: theme)
                     .padding(.horizontal, Spacing.l * k)
                     .frame(width: pageWidth)
@@ -139,19 +141,35 @@ struct OpenContentView: View {
                     .frame(width: pageWidth)
                     .transition(.opacity)
             } else {
-                HStack(spacing: WidgetMetrics.gap * k) {
-                    ForEach(Array(settings.visibleWidgets.enumerated()), id: \.element) { i, widget in
-                        self.widget(widget, order: i + 1, theme: theme)
-                            .frame(width: WidgetMetrics.width(widget) * k)
-                    }
-                }
-                .transition(.opacity)
+                widgetRow(theme: theme, k: k)
+                    .transition(.opacity)
             }
         }
         .frame(height: WidgetMetrics.height * k)
         .padding(.vertical, WidgetMetrics.verticalMargin * k)
         .environment(\.notchScale, k)
     }
+
+    /// Each widget is placed by hand (not in an HStack), so they glide past each other when reordered.
+    private func widgetRow(theme: Theme, k: CGFloat) -> some View {
+        let widgets = settings.visibleWidgets
+        let slots = WidgetMetrics.slots(widgets)
+        return ZStack(alignment: .topLeading) {
+            ForEach(Array(widgets.enumerated()), id: \.element) { i, widget in
+                let dragged = model.draggedWidget?.widget == widget
+                // On whole pixels, so the text stays sharp.
+                let x = dragged ? model.draggedWidget?.x ?? 0 : ((slots[widget] ?? 0) * k * 2).rounded() / 2
+                self.widget(widget, order: i + 1, theme: theme)
+                    .frame(width: WidgetMetrics.width(widget) * k)
+                    .offset(x: x)
+                    .zIndex(dragged ? 1 : 0)
+                    .animation(dragged ? nil : Motion.change, value: RowKey(order: widgets, dragged: dragged))
+            }
+        }
+        .frame(width: WidgetMetrics.rowWidth(widgets) * k, alignment: .topLeading)
+    }
+
+    private struct RowKey: Equatable { let order: [NotchWidget]; let dragged: Bool }
 
     /// `order` is the widget's place in the pop-in.
     @ViewBuilder private func widget(_ widget: NotchWidget, order: Int, theme: Theme) -> some View {
@@ -181,7 +199,7 @@ struct OpenContentView: View {
     private var classicPage: some View {
         let theme = model.theme
         return Group {
-            if alarm.isRinging {
+            if alarm.isRinging, !model.isPreview {
                 AlarmView(theme: theme)
                     .transition(.opacity)
             } else if model.tab == .files {

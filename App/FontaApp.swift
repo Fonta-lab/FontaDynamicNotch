@@ -28,6 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             SpotifyService.shared.start()
             AudioService.shared.start()
             BrightnessService.shared.start()
+            BatteryService.shared.start()
             let manager = ScreenManager(settingsStore: settings) { [weak self] in self?.makeMenu() ?? NSMenu() }
             AlarmService.shared.onRingingChanged = { [weak manager] ringing in manager?.alarmChanged(ringing: ringing) }
             manager.start()

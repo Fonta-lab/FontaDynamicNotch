@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The open notch's top row, as tall as the notch. Left and right of the real notch, the modules in
-/// the user's order (Settings › Layout & Modules), without hidden or unavailable ones.
+/// the user's order (Settings › Notch), without hidden or unavailable ones.
 struct TopBarView: View {
     let model: NotchViewModel
     let theme: Theme
@@ -39,7 +39,7 @@ struct TopBarView: View {
                 .padding(.trailing, WidgetMetrics.verticalMargin)
                 .frame(width: side, alignment: .trailing)
             Color.clear.frame(width: g.notchRect.width, height: 1)   // the real notch
-            pill(shown: settings.showsToolPanel && !settings.visibleTools.isEmpty, onFrame: { model.rightPill = $0 }) { rightGroup }
+            pill(shown: !rightModules.isEmpty, onFrame: { model.rightPill = $0 }) { rightGroup }
                 .padding(.leading, WidgetMetrics.verticalMargin)
                 .frame(width: side, alignment: .leading)
         }
@@ -74,6 +74,10 @@ struct TopBarView: View {
         }
     }
 
+    private var rightModules: [TopModule] {
+        settings.rightModules.filter { settings.isVisible($0) && ($0 != .battery || BatteryService.shared.isPresent) }
+    }
+
     private var leftGroup: some View {
         HStack(spacing: Spacing.xs * (model.style == .widget ? model.geometry.topBarScale : 1)) {
             ForEach(leftModules) { leftItem($0) }
@@ -81,7 +85,15 @@ struct TopBarView: View {
     }
 
     private var rightGroup: some View {
-        ToolButtonsView(theme: scaledTheme, tools: settings.visibleTools, onPick: { onSelectTab(.home) })
+        HStack(spacing: Spacing.xs * (model.style == .widget ? model.geometry.topBarScale : 1)) {
+            ForEach(rightModules) { module in
+                switch module {
+                case .battery: BatteryView(theme: scaledTheme)
+                case .openSettings: OpenSettingsButton(theme: scaledTheme)
+                default: EmptyView()
+                }
+            }
+        }
     }
 
     private var scaledTheme: Theme {

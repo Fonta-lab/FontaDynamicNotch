@@ -5,7 +5,6 @@ struct MarqueeText: View {
     let text: String
     let font: Font
     let color: Color
-    var enabled = true
 
     @State private var textWidth: CGFloat = 0
     @State private var boxWidth: CGFloat = 0
@@ -15,7 +14,7 @@ struct MarqueeText: View {
     private let speed: Double = 30   // points per second
 
     var body: some View {
-        let scrolling = enabled && hoverStart != nil && textWidth > boxWidth + 1
+        let scrolling = hoverStart != nil && textWidth > boxWidth + 1
         // The truncated label sets the size; the scrolling copy is drawn on top, so it can't widen the box.
         label.lineLimit(1).truncationMode(.tail)
             .opacity(scrolling ? 0 : 1)

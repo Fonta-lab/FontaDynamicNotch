@@ -59,7 +59,7 @@ struct WidgetVolumeRow: View {
             .help(audio.isEffectivelyMuted ? "Unmute" : "Mute")
             .accessibilityLabel(audio.isEffectivelyMuted ? "Unmute" : "Mute")
 
-            NotchSlider(value: Double(s.isMuted ? 0 : s.volume), theme: theme.widgetSlider(height: 4 * k, knob: 0.75),
+            NotchSlider(value: Double(s.isMuted ? 0 : s.volume), theme: theme.widgetSlider(height: theme.sliderHeight * 0.8, knob: 0.75),
                         label: "Volume", enabled: s.hasVolumeControl,
                         onChange: { audio.setVolume($0) }, onEnd: { audio.setVolume($0) })
                 .frame(height: 14 * k)
