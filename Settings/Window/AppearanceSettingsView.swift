@@ -163,6 +163,8 @@ private struct LookSections: View {
         }
         if !isWidget {
             Section("Corner rounding") {
+                points("Open notch bottom corners", \.openCornerRadius, 0...40)
+                points("Open notch top corners", \.topFilletRadius, 0...20)
                 points("Closed notch bottom corners", \.closedBottomRadius, 0...16)
                 points("Album cover (open)", \.coverRadiusOpen, 0...40)
                 points("Album cover (closed)", \.coverRadiusClosed, 0...12)

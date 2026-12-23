@@ -222,6 +222,7 @@ private struct NotchButtonBody: View {
     @State private var hovering = false
     @Environment(\.notchGlassControls) private var glass
     @Environment(\.notchGlassScheme) private var glassScheme
+    @Environment(\.notchClassicGlass) private var classicGlass
 
     var body: some View {
         configuration.label
@@ -248,6 +249,7 @@ private struct NotchButtonBody: View {
             }
         } else {
             shape.fill(tint.opacity(fill))
+                .overlay { if classicGlass, filled { GlassBevel(shape: shape).opacity(0.5) } }
         }
     }
 

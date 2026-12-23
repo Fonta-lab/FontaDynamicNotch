@@ -10,6 +10,9 @@ struct NotchShape: Shape {
     var topRadius: CGFloat
     var bottomRadius: CGFloat
 
+    /// The corners are simple curves, which look a little tighter than Apple's at the same radius.
+    static let roundness: CGFloat = 1.2
+
     var animatableData: AnimatablePair<AnimatablePair<CGFloat, CGFloat>, AnimatablePair<CGFloat, AnimatablePair<CGFloat, CGFloat>>> {
         get { AnimatablePair(AnimatablePair(left, right), AnimatablePair(height, AnimatablePair(topRadius, bottomRadius))) }
         set {
@@ -40,6 +43,36 @@ struct NotchShape: Shape {
         p.addLine(to: CGPoint(x: x1, y: top + tr))
         p.addQuadCurve(to: CGPoint(x: x1 + tr, y: top), control: CGPoint(x: x1, y: top))
         p.closeSubpath()
+        return p
+    }
+}
+
+/// The outline's sides and bottom, a little inside it, without the line along the top (that's the edge
+/// of the screen). For drawing the glass edge.
+struct NotchEdge: Shape {
+    var shape: NotchShape
+    let inset: CGFloat
+
+    var animatableData: NotchShape.AnimatableData {
+        get { shape.animatableData }
+        set { shape.animatableData = newValue }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        let x0 = rect.midX - shape.left + inset, x1 = rect.midX + shape.right - inset
+        let top = rect.minY, bottom = top + shape.height - inset
+        // Inside, the outward top curves get wider and the bottom corners tighter.
+        let tr = max(0, min(shape.topRadius, shape.height / 2)) + inset
+        let br = max(0, min(shape.bottomRadius, (x1 - x0) / 2, shape.height - tr) - inset)
+        var p = Path()
+        p.move(to: CGPoint(x: x0 - tr, y: top + inset))
+        p.addQuadCurve(to: CGPoint(x: x0, y: top + tr), control: CGPoint(x: x0, y: top + inset))
+        p.addLine(to: CGPoint(x: x0, y: bottom - br))
+        p.addQuadCurve(to: CGPoint(x: x0 + br, y: bottom), control: CGPoint(x: x0, y: bottom))
+        p.addLine(to: CGPoint(x: x1 - br, y: bottom))
+        p.addQuadCurve(to: CGPoint(x: x1, y: bottom - br), control: CGPoint(x: x1, y: bottom))
+        p.addLine(to: CGPoint(x: x1, y: top + tr))
+        p.addQuadCurve(to: CGPoint(x: x1 + tr, y: top + inset), control: CGPoint(x: x1, y: top + inset))
         return p
     }
 }

@@ -87,7 +87,7 @@ struct NotchGeometry: Equatable {
             let pills = notchW + 2 * (WidgetMetrics.verticalMargin + TopBarMetrics.widestPill * topBarScale)
             panelW = (max(pageW, pills) / 2).rounded(.up) * 2 + margin * 2
         }
-        let panelH = openH + margin
+        let panelH = openH + margin * 1.75   // room for the soft shadow underneath
         let panelFrame = CGRect(x: (centerX - panelW / 2).rounded(), y: frame.maxY - panelH, width: panelW, height: panelH)
 
         let notchRect = CGRect(x: (panelW - notchW) / 2, y: 0, width: notchW, height: notchH)

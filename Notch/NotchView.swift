@@ -20,7 +20,7 @@ struct NotchView: View {
         let right = grows ? g.openRect.width / 2 : half + (open ? 0 : model.rightWingWidth)
         let height = grows ? g.openRect.height : g.closedHeight
         let topR = grows ? min(t.topFilletRadius, NotchGeometry.margin) : 0
-        let bottomR = grows ? t.openBottomRadius : t.closedBottomRadius
+        let bottomR = grows ? t.openCornerRadius * NotchShape.roundness : t.closedBottomRadius
         let visible = open || model.wingsVisible || model.showsClosedShape
         // The panel is centred on the notch, so the shape's centre line is the notch centre.
         let shape = NotchShape(left: left, right: right, height: height, topRadius: topR, bottomRadius: bottomR)
@@ -58,6 +58,7 @@ struct NotchView: View {
         // Glass and materials use their dark look, made for white text (same look as the black notch).
         .environment(\.colorScheme, t.isGlass ? .dark : colorScheme)
         .environment(\.notchGlassControls, glassControls)
+        .environment(\.notchClassicGlass, !floating && t.isGlass && surface == .glass)
         .environment(\.notchGlassScheme, t.glassColorScheme(system: colorScheme))
         .environment(\.notchFloating, floating)
         .environment(\.notchWidgetLook, WidgetLook(

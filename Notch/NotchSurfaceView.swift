@@ -68,6 +68,8 @@ struct NotchSurfaceView: View {
                 }
                 // Clear ↔ Tinted: fading the frosted glass lets what's behind show through sharply.
                 .opacity(theme.glassLayerOpacity)
+                // The same bevelled edge as the widgets, not faded by the transparency.
+                if fullGlass { NotchBevel(shape: shape).opacity(isOpen ? 1 : 0) }
             }
             .opacity(glassShown ? 1 : 0)
             // Closed without glass: black like the physical notch, fading into the glass as it opens.
@@ -114,7 +116,30 @@ private struct AnimatedGlassShape: ViewModifier, Animatable {
 }
 
 
+/// The bevelled edge of the open Classic notch: GlassBevel's lines along the sides and the bottom. The
+/// light gets stronger towards the bottom, where the edge faces the viewer.
+private struct NotchBevel: View {
+    let shape: NotchShape
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack {
+                NotchEdge(shape: shape, inset: 3).stroke(Color.white.opacity(0.14), lineWidth: 5).blur(radius: 3)
+                NotchEdge(shape: shape, inset: 1.5).stroke(Color.black.opacity(0.35), lineWidth: 1.2).blur(radius: 0.6)
+                NotchEdge(shape: shape, inset: 0.5).stroke(LinearGradient(stops: [
+                    .init(color: .white.opacity(0.10), location: 0),
+                    .init(color: .white.opacity(0.28), location: 0.55),
+                    .init(color: .white.opacity(0.75), location: 1),
+                ], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: shape.height / max(1, geo.size.height))), lineWidth: 1)
+            }
+        }
+        .clipShape(shape)
+        .allowsHitTesting(false)
+    }
+}
+
 /// The theme's shadow drawn only outside the shape (a see-through surface would show it inside).
+/// As soft as the widgets' shadow (FloatingShadow).
 private struct OuterShadow: View {
     let shape: NotchShape
     let theme: Theme
@@ -122,7 +147,7 @@ private struct OuterShadow: View {
     var body: some View {
         shape
             .fill(Color.black)
-            .shadow(color: theme.shadowColor.opacity(theme.shadowOpacity), radius: theme.shadowRadius, y: theme.shadowYOffset)
+            .shadow(color: theme.shadowColor.opacity(theme.shadowOpacity * 0.8), radius: min(40, theme.shadowRadius * 3), y: theme.shadowYOffset * 1.25)
             .mask {
                 Rectangle()
                     .overlay { shape.fill(Color.black).blendMode(.destinationOut) }

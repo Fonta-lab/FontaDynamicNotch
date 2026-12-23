@@ -33,7 +33,7 @@ enum KnobShape: String, Codable, CaseIterable, Sendable { case circle, capsule, 
 enum SliderFillStyle: String, Codable, CaseIterable, Sendable { case solid, artwork }
 /// What the notch is made of: the classic opaque fill, or Liquid Glass (macOS 26; a blurred material before).
 enum SurfaceStyle: String, Codable, CaseIterable, Sendable { case solid, liquidGlass }
-/// Liquid Glass variant, named like Apple's: `regular` is more frosted, `clear` more see-through.
+/// Liquid Glass variant, named like Apple's. (In a floating panel `clear` blurs more than `regular`.)
 /// The saved words are swapped on purpose: up to v0.7's first builds the two names were the wrong way
 /// round, and this way every saved theme keeps the glass it had.
 enum GlassVariant: String, Codable, CaseIterable, Sendable {
@@ -69,7 +69,10 @@ struct Theme: Codable, Equatable, Identifiable, Sendable {
 
     // Corner rounding
     var topFilletRadius: CGFloat = 12
+    /// Only read, from themes made before v0.7 (see `openCornerRadius`).
     var openBottomRadius: CGFloat = 24
+    /// Bottom corners of the open Classic notch (v0.7).
+    var openCornerRadius: CGFloat = 26
     var closedBottomRadius: CGFloat = 10
     var coverRadiusOpen: CGFloat = 12
     var coverRadiusClosed: CGFloat = 5
@@ -225,6 +228,8 @@ struct Theme: Codable, Equatable, Identifiable, Sendable {
         maxBackgroundLuminance = v(.maxBackgroundLuminance, d.maxBackgroundLuminance)
         topFilletRadius = v(.topFilletRadius, d.topFilletRadius)
         openBottomRadius = v(.openBottomRadius, d.openBottomRadius)
+        // 5 was the default while there was no slider for it: nearly square. Other values were chosen.
+        openCornerRadius = v(.openCornerRadius, openBottomRadius == 5 ? d.openCornerRadius : openBottomRadius)
         closedBottomRadius = v(.closedBottomRadius, d.closedBottomRadius)
         coverRadiusOpen = v(.coverRadiusOpen, d.coverRadiusOpen)
         coverRadiusClosed = v(.coverRadiusClosed, d.coverRadiusClosed)

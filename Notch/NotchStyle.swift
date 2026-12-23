@@ -38,6 +38,8 @@ extension Theme {
 extension EnvironmentValues {
     /// True when real Liquid Glass is used for widgets and filled buttons (Widget style, macOS 26).
     @Entry var notchGlassControls = false
+    /// Classic with Liquid Glass: panels and filled buttons get a fine glass edge, without being glass.
+    @Entry var notchClassicGlass = false
     /// Light or dark look of that glass (the theme's Glass shade).
     @Entry var notchGlassScheme: ColorScheme = .dark
     /// Widget style: no background panel when open, the widgets float on their own.
@@ -158,6 +160,7 @@ struct NotchPanelBackground<S: InsettableShape>: View {
     @Environment(\.notchGlassScheme) private var scheme
     @Environment(\.notchFloating) private var floating
     @Environment(\.notchWidgetLook) private var look
+    @Environment(\.notchClassicGlass) private var classicGlass
 
     var body: some View {
         if floating {
@@ -190,6 +193,7 @@ struct NotchPanelBackground<S: InsettableShape>: View {
             }
         } else {
             shape.fill(tint.opacity(strength))
+                .overlay { if classicGlass { GlassBevel(shape: shape).opacity(0.5) } }
         }
     }
 }
