@@ -375,7 +375,7 @@ Decoding must tolerate missing keys (defaults) and skip unknown names in saved l
 - Memory: aim for < 100 MB [Guess]. Artwork cache capped (§5.1).
 - Verify with Instruments (Time Profiler, Allocations, Energy) in M10.
 
-**MouseTracker:** `NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged])` plus a local monitor. Global mouse-moved monitoring does not require Accessibility permission [Likely]; verify in M0. Fallback: poll `NSEvent.mouseLocation` at 20 Hz.
+**MouseTracker:** `NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged])` plus a local monitor. Global mouse-moved monitoring does not require Accessibility permission [Likely]; verify in M0. Fallback: poll `NSEvent.mouseLocation` at 20 Hz. (v0.7) It stops listening while one of the app's own menus is open, because the global monitor takes the mouse moves the menu needs and its highlight lags. It resumes when the menu closes. So hovering the notch doesn't open it while a menu is open.
 
 ---
 
