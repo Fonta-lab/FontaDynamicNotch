@@ -3,6 +3,56 @@
     <channel>
         <title>FontaDynamicNotch</title>
         <item>
+            <title>0.7</title>
+            <pubDate>Wed, 23 Dec 2026 13:24:29 +0100</pubDate>
+            <link>https://github.com/Fonta-lab/FontaDynamicNotch</link>
+            <sparkle:version>7</sparkle:version>
+            <sparkle:shortVersionString>0.7</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <description sparkle:format="markdown"><![CDATA[## ✨ What's new
+
+- 🎨 **Two styles.** *Classic* is one panel around the notch, solid black or Liquid Glass. *Widget* is separate glass widgets that float under it. Switch any time in Settings → Appearance.
+- 📅 **Calendar.** Swipe through the days and see your events and reminders. Tick reminders off right in the notch, and choose which calendars show.
+- 🎵 **More than Spotify.** Choose Spotify, Apple Music or *Now Playing*, which shows whatever your Mac is playing, YouTube and other websites included. Settings → Media Player.
+- 👀 **New Settings with a live preview.** See the notch change while you change it, and drag the widgets in the preview to reorder them.
+- 👆 **Swipe between timer and stopwatch** with two fingers, or click the two dots.
+- 🔋 **Battery and Settings buttons** beside the notch. The battery is off at first: turn it on in Settings → Notch.
+- 💿 **The cover shrinks a little when the music is paused**, and grows back when it plays.
+- 🫧 **Clearer glass options.** *Regular* and *Clear* now have the same names as in macOS, and the album cover's colour can tint any glass.
+
+## 🐛 Bug fixes
+
+- The song bar now follows the keyboard's "previous" button within about a second.
+- The highlight in the app's menu no longer lags or gets stuck when you move the mouse over it.
+- The Settings window can't be shrunk to almost nothing any more.
+
+## 👋 Removed
+
+- The **counter**.
+- The **list of themes**, with import and export. The look you were using is kept, and you change it directly in Appearance. Your other theme files stay on your Mac.
+- A few options that are now the same for everyone, such as text colours, *Glass shade* and *Darken for legibility*.
+
+Your settings, sounds, timers and starred times are kept. If your notch had floating widgets, it starts in the Widget style; otherwise in Classic.
+
+## 💻 Requirements
+
+- A Mac with a notch: MacBook Pro 14"/16" (2021 or later) or MacBook Air M2 or later
+- macOS 14 Sonoma or later. Liquid Glass needs macOS 26 or later (older versions use a blurred material)
+
+## 📦 Install
+
+Already on 0.5 or 0.6? The app updates itself: you'll see the update window, or choose **Check for Updates…** from the menu-bar icon.
+
+New install:
+
+1. Download **FontaDynamicNotch-0.7.zip** below and unzip it.
+2. Drag the app into **Applications**.
+3. The first time, macOS may say it can't check the app: open **System Settings → Privacy & Security** and click **Open Anyway**.
+]]></description>
+            <enclosure url="https://github.com/Fonta-lab/FontaDynamicNotch/releases/download/v0.7/FontaDynamicNotch-0.7.zip" length="2772292" type="application/octet-stream" sparkle:edSignature="oZ3m3WQc5e0hNNfSn4Y8nAmf5civkUcwmGOQfNjv+2Fi0PXtqZao0CMVYY+S6ZBhQTCgSM619J7rujDkVwvpCA=="/>
+        </item>
+        <item>
             <title>0.6</title>
             <pubDate>Thu, 17 Dec 2026 16:56:17 +0100</pubDate>
             <link>https://github.com/Fonta-lab/FontaDynamicNotch</link>
