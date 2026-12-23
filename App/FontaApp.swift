@@ -22,6 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard let self else { return }
             await settings.load()
             await ThemeStore.shared.load()
+            settings.convertStyleIfNeeded(theme: ThemeStore.shared.current)
             statusItem?.isVisible = settings.settings.showMenuBarIcon
             observeMenuBarIconSetting()
             SpotifyService.shared.start()

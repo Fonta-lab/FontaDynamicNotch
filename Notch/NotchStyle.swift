@@ -36,12 +36,34 @@ extension Theme {
 }
 
 extension EnvironmentValues {
-    /// True when the theme's "Glass buttons" applies: panels and filled buttons become Liquid Glass.
+    /// True when real Liquid Glass is used for widgets and filled buttons (Widget style, macOS 26).
     @Entry var notchGlassControls = false
     /// Light or dark look of that glass (the theme's Glass shade).
     @Entry var notchGlassScheme: ColorScheme = .dark
-    /// "Floating widgets": no background panel when open, the glass widgets float on their own.
+    /// Widget style: no background panel when open, the widgets float on their own.
     @Entry var notchFloating = false
+    /// What floating widgets are made of on this Mac.
+    @Entry var notchWidgetSurface = WidgetSurface.glass
+    /// Tint of the floating widgets and pills, already at its strength (nil = none).
+    @Entry var notchWidgetTint: Color? = nil
+    /// Dark layer under the content of blurred widgets, for legibility.
+    @Entry var notchWidgetDimming = 0.0
+    /// Size of what's inside the widgets (1 = 100 %, always 1 in Classic).
+    @Entry var notchScale: CGFloat = 1
+}
+
+/// Liquid Glass on macOS 26; a blurred material before; opaque with Reduce Transparency.
+enum WidgetSurface: Sendable {
+    case glass, material, opaque
+    /// The opaque fill: a little lighter than black, so widgets stand out on a dark desktop.
+    static let opaqueFill = Color(white: 0.13)
+}
+
+extension Font {
+    /// A macOS text style at the notch's scale.
+    static func notch(_ style: NSFont.TextStyle, _ scale: CGFloat) -> Font {
+        .system(size: NSFont.preferredFont(forTextStyle: style).pointSize * scale)
+    }
 }
 
 /// A soft shadow under a floating widget, drawn only outside its shape (glass is see-through).
@@ -112,23 +134,40 @@ struct GlassBevel<S: InsettableShape>: View {
     }
 }
 
-/// Background of a panel or group inside the notch: Liquid Glass with "Glass buttons",
-/// otherwise the soft fill in the theme's text colour.
+/// Background of a panel or group inside the notch: in Widget a floating surface with the theme's
+/// tint, otherwise the soft fill in the theme's text colour.
 struct NotchPanelBackground<S: InsettableShape>: View {
     let shape: S
     let tint: Color
     var strength: Double = Highlight.panel
-    @Environment(\.notchGlassControls) private var glass
     @Environment(\.notchGlassScheme) private var scheme
     @Environment(\.notchFloating) private var floating
+    @Environment(\.notchWidgetSurface) private var surface
+    @Environment(\.notchWidgetTint) private var widgetTint
+    @Environment(\.notchWidgetDimming) private var dimming
 
     var body: some View {
-        if #available(macOS 26, *), glass {
-            // Floating widgets are clear glass (nothing behind them but the desktop), with a shadow.
-            Color.clear.glassEffect(floating ? .clear : .regular, in: shape)
-                .environment(\.colorScheme, scheme)
-                .overlay { GlassBevel(shape: shape) }
-                .background { if floating { FloatingShadow(shape: shape) } }
+        if floating {
+            if #available(macOS 26, *), surface == .glass {
+                Color.clear.glassEffect(widgetTint.map { Glass.clear.tint($0) } ?? .clear, in: shape)
+                    .environment(\.colorScheme, scheme)
+                    .overlay { GlassBevel(shape: shape) }
+                    .background { FloatingShadow(shape: shape) }
+            } else {
+                ZStack {
+                    if surface == .opaque {
+                        shape.fill(WidgetSurface.opaqueFill)
+                    } else {
+                        shape.fill(.ultraThinMaterial)
+                        shape.fill(Color.black.opacity(dimming))
+                    }
+                    if let widgetTint { shape.fill(widgetTint) }
+                    // A drop target lights up here too.
+                    if strength > Highlight.panel { shape.fill(tint.opacity(strength - Highlight.panel)) }
+                    shape.strokeBorder(Color.white.opacity(0.14), lineWidth: 1)
+                }
+                .background { FloatingShadow(shape: shape) }
+            }
         } else {
             shape.fill(tint.opacity(strength))
         }
@@ -138,6 +177,10 @@ struct NotchPanelBackground<S: InsettableShape>: View {
 /// Height of every button in the open notch's top bar.
 enum TopBarMetrics {
     static let itemHeight: CGFloat = 24
+    /// Widget style: a pill around the buttons.
+    static let pillHeight: CGFloat = itemHeight + Spacing.xxs * 2
+    /// The left pill with every button, and both brightness sliders open while one takes over from the other.
+    static let widestPill: CGFloat = 272
 }
 
 /// Small animations inside the notch. The big ones (open, close, wings, tabs…) are the user's

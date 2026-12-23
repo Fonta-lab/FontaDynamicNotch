@@ -35,7 +35,7 @@ struct AdvancedSettingsView: View {
                     NSWorkspace.shared.open(url)
                 }
                 Button("Reset all settings…", role: .destructive) { confirmReset = true }
-                Text("Resets every setting to its default. Your themes, timers, counters and imported sounds are kept.")
+                Text("Resets every setting to its default. Your themes, timers and imported sounds are kept.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }

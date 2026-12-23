@@ -24,6 +24,17 @@ final class NotchController {
         host.sizingOptions = []
         panel.contentView = host
         panel.onRightMouseDown = { [weak self] event in self?.showContextMenu(event) }
+        panel.routeScroll = { [weak self] event in
+            guard let self else { return [event] }
+            let p = event.locationInWindow
+            return model.swipes.route(event, at: CGPoint(x: p.x, y: panel.frame.height - p.y))
+        }
+        model.onPillsMoved = { [weak self] in
+            DispatchQueue.main.async {   // after the layout that measured them
+                guard let self, self.model.isOpen else { return }
+                self.mouseMoved(to: NSEvent.mouseLocation)
+            }
+        }
         model.blockerHandler = { [weak self] blocker, on in self?.setBlocker(blocker, on) }
         panel.orderFrontRegardless()
     }
@@ -46,12 +57,20 @@ final class NotchController {
         guard !model.isFullscreenHidden else { return nil }
         let g = model.geometry
         // Expand by 1 pt upward so the very top pixel row of the screen counts as inside.
-        return g.toGlobal(model.isOpen ? g.openRect : model.hotZone).insetBy(dx: 0, dy: -1)
+        return g.toGlobal(model.isOpen ? model.stayOpenRect : model.hotZone).insetBy(dx: 0, dy: -1)
+    }
+
+    /// Whether a click at `p` belongs to the notch (in Widget, not between and beside the widgets' area).
+    private func takesClicks(at p: NSPoint) -> Bool {
+        guard !model.isFullscreenHidden else { return false }
+        let g = model.geometry
+        let rects = model.isOpen ? model.clickRects : [model.hotZone]
+        return rects.contains { g.toGlobal($0).insetBy(dx: 0, dy: -1).contains(p) }
     }
 
     func mouseMoved(to p: NSPoint) {
         let inside = globalActiveRect?.contains(p) ?? false
-        setAcceptsMouse(inside || model.closeBlockers.contains(.mouseDown))
+        setAcceptsMouse(takesClicks(at: p) || model.closeBlockers.contains(.mouseDown))
         updatePointer(p, inside: inside)
 
         if model.isOpen {
@@ -63,7 +82,7 @@ final class NotchController {
 
     func mouseDown(at p: NSPoint) {
         guard model.isOpen else { return }
-        if globalActiveRect?.contains(p) == true {
+        if takesClicks(at: p) {
             setBlocker(.mouseDown, true)
         } else if model.closeBlockers.contains(.outputList) {
             model.dismissToken += 1     // click outside: close the output list (then the notch closes)

@@ -3,73 +3,109 @@ import SwiftUI
 /// The open notch's top row, as tall as the notch. Left and right of the real notch, the modules in
 /// the user's order (Settings › Layout & Modules), without hidden or unavailable ones.
 struct TopBarView: View {
-    let geometry: NotchGeometry
+    let model: NotchViewModel
     let theme: Theme
     let settings: AppSettings
-    let showScreenBrightness: Bool
-    let showKeyboardBrightness: Bool
-    let tab: NotchTab
     let onSelectTab: (NotchTab) -> Void
-    @Environment(\.notchFloating) private var floating
 
     var body: some View {
-        let g = geometry
-        let leftWidth = max(0, g.notchRect.minX - g.openRect.minX)
-        let rightWidth = max(0, g.openRect.maxX - g.notchRect.maxX)
-        HStack(spacing: 0) {
-            HStack(spacing: 0) {
-                HStack(spacing: Spacing.xs) {
-                    ForEach(settings.leftModules.filter(settings.isVisible)) { module in
-                        leftItem(module)
-                    }
-                }
-                .modifier(TopBarPill(on: floating))
-                .popIn(0)
-                Spacer(minLength: 0)
-            }
-            .padding(.leading, Spacing.l)   // pill edge lines up with the widgets' edge
-            .frame(width: leftWidth, alignment: .leading)
-            Spacer(minLength: 0)   // the real notch
-            HStack(spacing: 0) {
-                Spacer(minLength: 0)
-                ToolButtonsView(theme: theme, tools: settings.visibleTools, onPick: { onSelectTab(.home) })
-                    .modifier(TopBarPill(on: floating))
-                    .popIn(0)
-            }
-            .padding(.trailing, Spacing.l)
-            .frame(width: rightWidth, alignment: .trailing)
+        Group {
+            if model.style == .widget { widgetBar } else { classicBar }
         }
-        .frame(height: g.notchRect.height)
+        .frame(height: model.geometry.notchRect.height)
+    }
+
+    /// One group at each end of the panel.
+    private var classicBar: some View {
+        let g = model.geometry
+        let side = max(0, (g.openRect.width - g.notchRect.width) / 2)
+        return HStack(spacing: 0) {
+            leftGroup
+                .padding(.leading, Spacing.l)
+                .frame(width: side, alignment: .leading)
+            Spacer(minLength: 0)   // the real notch
+            rightGroup
+                .padding(.trailing, Spacing.l)
+                .frame(width: side, alignment: .trailing)
+        }
+    }
+
+    /// Two pills right beside the notch, wherever the widgets are. They grow away from the notch.
+    private var widgetBar: some View {
+        let g = model.geometry
+        let side = max(0, g.notchRect.minX)
+        return HStack(spacing: 0) {
+            pill(shown: !leftModules.isEmpty, onFrame: { model.leftPill = $0 }) { leftGroup }
+                .padding(.trailing, WidgetMetrics.verticalMargin)
+                .frame(width: side, alignment: .trailing)
+            Color.clear.frame(width: g.notchRect.width, height: 1)   // the real notch
+            pill(shown: settings.showsToolPanel && !settings.visibleTools.isEmpty, onFrame: { model.rightPill = $0 }) { rightGroup }
+                .padding(.leading, WidgetMetrics.verticalMargin)
+                .frame(width: side, alignment: .leading)
+        }
+        .environment(\.notchScale, g.topBarScale)
+    }
+
+    /// `onFrame` gets the pill's place in the panel (for the hover and click area), empty when hidden.
+    @ViewBuilder private func pill(shown: Bool, onFrame: @escaping (CGRect) -> Void,
+                                   @ViewBuilder content: () -> some View) -> some View {
+        if shown {
+            content()
+                .padding(Spacing.xxs * model.geometry.topBarScale)
+                .background { NotchPanelBackground(shape: Capsule(), tint: theme.primaryText) }
+                .popIn(0)
+                .fixedSize()
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { onFrame($0) }
+                .onDisappear { onFrame(.zero) }
+        } else {
+            Color.clear.frame(width: 0, height: 0)
+        }
+    }
+
+    /// Left buttons in the user's order, without hidden or unavailable ones.
+    private var leftModules: [TopModule] {
+        settings.leftModules.filter { module in
+            guard settings.isVisible(module) else { return false }
+            switch module {
+            case .screenBrightness: return model.showsScreenBrightness
+            case .keyboardBrightness: return model.showsKeyboardBrightness
+            default: return true
+            }
+        }
+    }
+
+    private var leftGroup: some View {
+        HStack(spacing: Spacing.xs * (model.style == .widget ? model.geometry.topBarScale : 1)) {
+            ForEach(leftModules) { leftItem($0) }
+        }
+    }
+
+    private var rightGroup: some View {
+        ToolButtonsView(theme: scaledTheme, tools: settings.visibleTools, onPick: { onSelectTab(.home) })
+    }
+
+    private var scaledTheme: Theme {
+        guard model.style == .widget else { return theme }
+        var t = theme
+        let k = model.geometry.topBarScale
+        t.topBarIconSize *= k
+        t.sliderHeight *= k
+        t.knobSize *= k
+        return t
     }
 
     @ViewBuilder private func leftItem(_ module: TopModule) -> some View {
         let spring = settings.animations.brightness.animation
         switch module {
         case .homeFiles:
-            TabSwitchView(selected: tab, theme: theme, onSelect: onSelectTab)
+            TabSwitchView(selected: model.tab, theme: scaledTheme, onSelect: onSelectTab)
                 .padding(.trailing, Spacing.xs)
         case .screenBrightness:
-            if showScreenBrightness { BrightnessControl(kind: .screen, theme: theme, spring: spring) }
+            BrightnessControl(kind: .screen, theme: scaledTheme, spring: spring)
         case .keyboardBrightness:
-            if showKeyboardBrightness { BrightnessControl(kind: .keyboard, theme: theme, spring: spring) }
+            BrightnessControl(kind: .keyboard, theme: scaledTheme, spring: spring)
         default:
             EmptyView()
-        }
-    }
-}
-
-/// With floating widgets, each side of the top bar sits in its own small glass pill.
-private struct TopBarPill: ViewModifier {
-    static let inset = Spacing.xxs
-    let on: Bool
-
-    func body(content: Content) -> some View {
-        if on {
-            content
-                .padding(Self.inset)
-                .background { NotchPanelBackground(shape: Capsule(), tint: .white, strength: 0) }
-        } else {
-            content
         }
     }
 }

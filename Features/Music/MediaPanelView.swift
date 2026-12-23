@@ -1,31 +1,27 @@
 import SwiftUI
 
-/// The music part of the Home tab: cover on the left; volume row directly under the notch,
-/// then title, artist, progress and controls (or a message when nothing can be shown).
+/// The music part of the Home tab. Classic: cover on the left; volume row directly under the notch,
+/// then title, artist, progress and controls. Widget: laid out like the iPhone's player.
+/// Either shows a message when there's nothing to play.
 struct MediaPanelView: View {
     let theme: Theme
     let settings: AppSettings
     /// Shared with the closed wing's cover, so the cover grows out of the wing when the notch opens.
     let coverNamespace: Namespace.ID
+    /// Place in the widgets' pop-in.
+    var popOrder = 1
     private var spotify: SpotifyService { .shared }
 
     @Environment(\.notchActions) private var actions
-    /// With "Control Center style" glass the music is laid out like the iPhone's player widget.
-    @Environment(\.notchGlassControls) private var widgetStyle
+    @Environment(\.notchFloating) private var widgetStyle
+    @Environment(\.notchScale) private var k
     @State private var showDevices = false
 
-    /// Cover size in the classic layout; with the widget layout the cover fills the widget's height.
     private static let classicSide: CGFloat = 112
 
     var body: some View {
         Group {
-            if widgetStyle {
-                // Cover as tall as the widget's content, so it sits the same distance from the widget's
-                // left, top and bottom edges.
-                GeometryReader { geo in layout(side: geo.size.height) }
-            } else {
-                layout(side: Self.classicSide)
-            }
+            if widgetStyle { widgetLayout } else { classicLayout }
         }
         .onChange(of: showDevices) { _, open in actions.setCloseBlocker(.outputList, open) }
         .onChange(of: actions.dismissToken) { showDevices = false }
@@ -41,49 +37,57 @@ struct MediaPanelView: View {
         }
     }
 
-    private func layout(side: CGFloat) -> some View {
+    private var classicLayout: some View {
         HStack(alignment: .top, spacing: Spacing.m) {
-            CoverImage(image: spotify.track != nil && spotify.isRunning ? spotify.artwork : nil, radius: theme.coverRadiusOpen)
-                .modifier(CoverMatch(namespace: coverNamespace))
-                .frame(width: side, height: side)
-
-            Group {
-                if widgetStyle {
-                    // iPhone layout: title and device button on top, big controls, progress,
-                    // then a smaller volume bar at the bottom.
-                    VStack(alignment: .leading, spacing: Spacing.xxs) {
-                        mainContent
-                        WidgetVolumeRow(theme: theme)
-                    }
-                    .overlay(alignment: .topTrailing) {
-                        DeviceCircleButton(theme: theme, showDevices: $showDevices)
-                    }
-                } else {
-                    VStack(alignment: .leading, spacing: 0) {
-                        VolumeRow(theme: theme, showDevices: $showDevices)
-                            .frame(height: 18)
-                        Spacer(minLength: 2)
-                        mainContent
-                    }
-                }
+            OpenCover(radius: theme.coverRadiusOpen, side: Self.classicSide, namespace: coverNamespace)
+            VStack(alignment: .leading, spacing: 0) {
+                VolumeRow(theme: theme, showDevices: $showDevices)
+                    .frame(height: 18)
+                Spacer(minLength: 2)
+                mainContent
             }
-            .frame(height: side)
-            .popIn(1)   // with floating widgets; the cover is left out so it can grow from the small one
-            .overlay(alignment: .top) {
-                if showDevices {
-                    ZStack(alignment: .top) {
-                        // Clicking anywhere else in this column closes the list.
-                        Color.black.opacity(0.001)
-                            .contentShape(Rectangle())
-                            .onTapGesture { showDevices = false }
-                        OutputDeviceList(theme: theme, onPick: { showDevices = false },
-                                         onClickOutside: { showDevices = false })
-                    }
-                    .padding(.top, widgetStyle ? DeviceCircleButton.size + Spacing.xs : 22)
-                    .transition(.opacity.combined(with: .scale(scale: 0.95, anchor: .top)))
-                }
+            .frame(height: Self.classicSide)
+            .overlay(alignment: .top) { deviceList(top: 22, width: nil) }
+            .animation(Motion.change, value: showDevices)
+        }
+    }
+
+    /// Fixed proportions (WidgetMetrics): the cover is the same distance from the left, top and
+    /// bottom edges; the rest is a column of about 146 pt at 100 %.
+    private var widgetLayout: some View {
+        HStack(alignment: .top, spacing: Spacing.m * k) {
+            OpenCover(radius: theme.coverRadiusOpen, side: WidgetMetrics.coverSide * k, namespace: coverNamespace)
+            VStack(alignment: .leading, spacing: Spacing.xs * k) {
+                mainContent
+                WidgetVolumeRow(theme: theme)
+            }
+            .overlay(alignment: .topTrailing) {
+                DeviceCircleButton(theme: theme, showDevices: $showDevices)
+            }
+            .frame(height: WidgetMetrics.coverSide * k)
+            .popIn(popOrder)   // the cover is left out so it can grow from the small one
+            .overlay(alignment: .topTrailing) {
+                // Wider than the column, so device names fit.
+                deviceList(top: (DeviceCircleButton.size + Spacing.xs) * k, width: 190 * k)
             }
             .animation(Motion.change, value: showDevices)
+        }
+        .padding(WidgetMetrics.coverInset * k)
+    }
+
+    @ViewBuilder private func deviceList(top: CGFloat, width: CGFloat?) -> some View {
+        if showDevices {
+            ZStack(alignment: .topTrailing) {
+                // Clicking anywhere else in this column closes the list.
+                Color.black.opacity(0.001)
+                    .contentShape(Rectangle())
+                    .onTapGesture { showDevices = false }
+                OutputDeviceList(theme: theme, onPick: { showDevices = false },
+                                 onClickOutside: { showDevices = false })
+                    .frame(width: width)
+            }
+            .padding(.top, top)
+            .transition(.opacity.combined(with: .scale(scale: 0.95, anchor: .top)))
         }
     }
 
@@ -108,24 +112,26 @@ struct MediaPanelView: View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 MarqueeText(text: track.name.isEmpty ? "Unknown" : track.name,
-                            font: .title3.weight(.semibold), color: theme.primaryText,
+                            font: .notch(.body, k).weight(.semibold), color: theme.primaryText,
                             enabled: settings.marqueeEnabled)
-                MarqueeText(text: track.artist, font: .callout, color: theme.secondaryText,
+                MarqueeText(text: track.artist, font: .notch(.subheadline, k), color: theme.secondaryText,
                             enabled: settings.marqueeEnabled)
             }
-            .padding(.top, -2)
-            .padding(.trailing, DeviceCircleButton.size + Spacing.s)   // room for the device button
+            .padding(.top, -2 * k)
+            .padding(.trailing, (DeviceCircleButton.size + Spacing.s) * k)   // room for the device button
             Spacer(minLength: 0)
             HStack(spacing: 0) {
-                // Sizes follow Settings › Appearance › Icon size › Music controls.
-                let c = theme.controlIconSize
-                control("shuffle", "Shuffle", active: spotify.shuffling, size: (c * 0.62).rounded()) { spotify.toggleShuffle() }
+                // Sizes follow Settings › Appearance › Icon size › Music controls, in a smaller range
+                // so the largest still fits. Previous, play and next get more room than the others.
+                let c = (16 + (theme.controlIconSize / k - 16) * 0.5) * k
+                control("shuffle", "Shuffle", active: spotify.shuffling, size: c * 0.66, width: 22 * k) { spotify.toggleShuffle() }
                 control("backward.fill", "Previous track", size: c) { spotify.previousTrack() }
                 control(spotify.isPlaying ? "pause.fill" : "play.fill", spotify.isPlaying ? "Pause" : "Play",
-                        size: (c * 1.3).rounded()) { spotify.playPause() }
+                        size: c * 1.35) { spotify.playPause() }
                 control("forward.fill", "Next track", size: c) { spotify.nextTrack() }
-                control("repeat", "Repeat", active: spotify.repeating, size: (c * 0.62).rounded()) { spotify.toggleRepeat() }
+                control("repeat", "Repeat", active: spotify.repeating, size: c * 0.66, width: 22 * k) { spotify.toggleRepeat() }
             }
+            .frame(height: 26 * k)
             Spacer(minLength: 0)
             ProgressBar(theme: theme, widgetStyle: true)
         }
@@ -156,13 +162,13 @@ struct MediaPanelView: View {
         }
     }
 
-    private func control(_ symbol: String, _ label: String, active: Bool? = nil, size: CGFloat? = nil,
+    private func control(_ symbol: String, _ label: String, active: Bool? = nil, size: CGFloat? = nil, width: CGFloat? = nil,
                          action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: size ?? theme.controlIconSize, weight: .semibold))
                 .foregroundStyle(theme.iconColor.opacity(active == false ? 0.5 : 1))
-                .frame(maxWidth: .infinity, minHeight: 22)
+                .frame(maxWidth: width ?? .infinity, minHeight: 22 * k)
                 // Shuffle / Repeat "on" is shown by a dot too, not only by brightness.
                 .overlay(alignment: .bottom) {
                     if active == true {
@@ -178,13 +184,15 @@ struct MediaPanelView: View {
     }
 
     private func message(_ text: String, button: String?, action: @escaping () -> Void) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.s) {
+        VStack(alignment: .leading, spacing: Spacing.s * k) {
             Spacer(minLength: 0)
-            Text(text).font(.body.weight(.semibold)).foregroundStyle(theme.secondaryText)
+            Text(text).font(.notch(widgetStyle ? .callout : .body, k).weight(.semibold)).foregroundStyle(theme.secondaryText)
+                .lineLimit(2)
+                .padding(.trailing, widgetStyle ? (DeviceCircleButton.size + Spacing.xs) * k : 0)
             if let button {
-                Button(button, action: action)
+                Button(action: action) { Text(button).lineLimit(1).minimumScaleFactor(0.8) }
                     .buttonStyle(NotchButtonStyle(radius: theme.buttonRadius, filled: true, tint: theme.primaryText))
-                    .font(.callout.weight(.semibold))
+                    .font(.notch(widgetStyle ? .subheadline : .callout, k).weight(.semibold))
                     .foregroundStyle(theme.primaryText)
             }
             Spacer(minLength: 0)

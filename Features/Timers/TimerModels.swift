@@ -48,7 +48,9 @@ private struct LegacyTimerPreset: Decodable {
 }
 
 enum Tool: String, Codable, CaseIterable, Sendable {
-    case timer, stopwatch, counter
+    case timer, stopwatch
+
+    var title: String { self == .timer ? "Timer" : "Stopwatch" }
 }
 
 /// Everything in state.json (SPEC §11). Every key decodes with a default.
@@ -58,8 +60,6 @@ struct PersistedState: Codable, Sendable {
     var timerList: [TimerItem] = []
     var selectedTimerID: UUID?
     var stopwatch = StopwatchState()
-    var counters: [CounterItem] = [CounterItem(name: "Counter")]
-    var selectedCounterID: UUID?
     var lastTool: Tool = .timer
 
     init() {}
@@ -75,9 +75,7 @@ struct PersistedState: Codable, Sendable {
             timerList = Self.migratedTimers(c, selectedID: &selectedTimerID)
         }
         stopwatch = (try? c.decode(StopwatchState.self, forKey: .stopwatch)) ?? d.stopwatch
-        let cs = (try? c.decode([CounterItem].self, forKey: .counters)) ?? d.counters
-        counters = cs.isEmpty ? d.counters : cs      // at least one counter always exists
-        selectedCounterID = try? c.decode(UUID.self, forKey: .selectedCounterID)
+        // "counter" (removed in v0.7) isn't a tool any more, so it falls back to the timer.
         lastTool = (try? c.decode(Tool.self, forKey: .lastTool)) ?? d.lastTool
     }
 
@@ -109,7 +107,7 @@ struct PersistedState: Codable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case schemaVersion, timerList, selectedTimerID, stopwatch, counters, selectedCounterID, lastTool
+        case schemaVersion, timerList, selectedTimerID, stopwatch, lastTool
         case timer, starredTimers, timers   // older versions, read only
     }
 
@@ -119,8 +117,6 @@ struct PersistedState: Codable, Sendable {
         try c.encode(timerList, forKey: .timerList)
         try c.encodeIfPresent(selectedTimerID, forKey: .selectedTimerID)
         try c.encode(stopwatch, forKey: .stopwatch)
-        try c.encode(counters, forKey: .counters)
-        try c.encodeIfPresent(selectedCounterID, forKey: .selectedCounterID)
         try c.encode(lastTool, forKey: .lastTool)
     }
 }

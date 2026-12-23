@@ -21,7 +21,7 @@ struct ClosedWingsView: View {
             if model.leftWingWidth > 0 {
                 let side = max(12, h - 10)
                 let inset = (h - side) / 2
-                CoverImage(image: spotify.artwork, radius: theme.coverRadiusClosed)
+                ClosedCover(image: spotify.artwork, radius: theme.coverRadiusClosed, paused: !spotify.isPlaying)
                     // Matched before the size is fixed, so the cover itself grows and shrinks
                     // between this spot and the open cover (not just a box around it).
                     .modifier(CoverMatch(namespace: coverNamespace))
@@ -29,7 +29,7 @@ struct ClosedWingsView: View {
                     .position(x: left.minX + inset + side / 2, y: h / 2)
                     // With floating widgets the small cover stays fully visible while it shrinks
                     // back from the big one, so the cover itself is seen going into the notch.
-                    .transition(floating ? .identity : .opacity)
+                    .transition(floating && settings.visibleWidgets.contains(.media) ? .identity : .opacity)
             }
             switch model.rightWingContent {
             case .bars:
@@ -106,6 +106,60 @@ struct CoverMatch: ViewModifier {
         } else {
             content.matchedGeometryEffect(id: CoverImage.matchID, in: namespace)
         }
+    }
+}
+
+/// The paused cover's smaller size (v0.7), and the gentle spring to and from it.
+enum PausedCover {
+    static let scale: CGFloat = 0.85
+    static var animation: Animation {
+        Motion.reduceMotion ? Motion.reducedFade : .spring(response: 0.5, dampingFraction: 0.72)
+    }
+}
+
+/// The open cover: shrinks around its centre while the music is paused. It starts full size and then
+/// shrinks, so growing out of the closed notch looks the same whether or not the music plays.
+/// (The scale is inside CoverMatch, so the frame that moves between the two covers never changes.)
+struct OpenCover: View {
+    let radius: CGFloat
+    let side: CGFloat
+    let namespace: Namespace.ID
+    private var spotify: SpotifyService { .shared }
+    @State private var shrunk = false
+
+    var body: some View {
+        let hasTrack = spotify.track != nil && spotify.isRunning
+        let paused = hasTrack && !spotify.isPlaying
+        CoverImage(image: hasTrack ? spotify.artwork : nil, radius: radius)
+            .scaleEffect(shrunk ? PausedCover.scale : 1)
+            .modifier(CoverMatch(namespace: namespace))
+            .frame(width: side, height: side)
+            .onAppear { if paused { set(true) } }
+            .onChange(of: paused) { _, on in set(on) }
+    }
+
+    private func set(_ on: Bool) { withAnimation(PausedCover.animation) { shrunk = on } }
+}
+
+/// The small cover beside the closed notch, always full size. Closing while paused it starts from the
+/// open cover's smaller size, so the cover doesn't jump.
+private struct ClosedCover: View {
+    let image: NSImage?
+    let radius: CGFloat
+    @State private var scale: CGFloat
+
+    init(image: NSImage?, radius: CGFloat, paused: Bool) {
+        self.image = image
+        self.radius = radius
+        _scale = State(initialValue: paused ? PausedCover.scale : 1)
+    }
+
+    var body: some View {
+        CoverImage(image: image, radius: radius)
+            .scaleEffect(scale)
+            .onAppear {
+                withAnimation(SettingsStore.shared.settings.animations.close.animation) { scale = 1 }
+            }
     }
 }
 

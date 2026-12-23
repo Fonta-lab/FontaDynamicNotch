@@ -13,6 +13,13 @@ struct NotchGeometry: Equatable {
     var panelFrame: CGRect      // global AppKit coordinates
     var notchRect: CGRect       // local
     var openRect: CGRect        // local
+    /// Widget style: the Files tab and the alarm, which replace the widgets (they need more room than
+    /// one small widget). Same as `openRect` in Classic.
+    var pageRect: CGRect        // local
+    /// Widget style: size of the widgets (1 = 100 %), already reduced if the screen is too narrow.
+    var scale: CGFloat = 1
+    /// Same for the top-bar pills, which also can't get taller than the notch.
+    var topBarScale: CGFloat = 1
     var wingWidth: CGFloat
     var closedHeight: CGFloat   // notch height + the user's fine-tune
 
@@ -54,18 +61,40 @@ struct NotchGeometry: Equatable {
         }
         notchW = max(notchW, 60)
 
-        let openW = max(CGFloat(settings.openWidth), notchW + 120)
-        let openH = max(CGFloat(settings.openHeight), notchH + 60)
-        let panelW = openW + margin * 2
+        let openW: CGFloat, openH: CGFloat, pageW: CGFloat, panelW: CGFloat
+        var scale: CGFloat = 1, topBarScale: CGFloat = 1
+        switch settings.appStyle {
+        case .classic:
+            openW = max(CGFloat(settings.openWidth), notchW + 120)
+            openH = max(CGFloat(settings.openHeight), notchH + 60)
+            pageW = openW
+            panelW = openW + margin * 2
+        case .widget:
+            let row = WidgetMetrics.rowWidth(settings.visibleWidgets) + WidgetMetrics.sideMargin * 2
+            let page = max(row, WidgetMetrics.minimumPageWidth + WidgetMetrics.sideMargin * 2)
+            let room = 2 * min(centerX - frame.minX, frame.maxX - centerX)
+            let range = WidgetMetrics.scaleRange
+            let wanted = CGFloat(min(range.upperBound, max(range.lowerBound, settings.widgetScale)))
+            scale = min(wanted, room / page)
+            topBarScale = min(scale, max(min(scale, 1), notchH / TopBarMetrics.pillHeight))
+            openW = row * scale
+            pageW = page * scale
+            openH = notchH + (WidgetMetrics.height + WidgetMetrics.verticalMargin * 2) * scale
+            // Room for the widgets and for the pills beside the notch with a slider expanded.
+            let pills = notchW + 2 * (WidgetMetrics.verticalMargin + TopBarMetrics.widestPill * topBarScale)
+            panelW = (max(pageW, pills) / 2).rounded(.up) * 2 + margin * 2
+        }
         let panelH = openH + margin
         let panelFrame = CGRect(x: (centerX - panelW / 2).rounded(), y: frame.maxY - panelH, width: panelW, height: panelH)
 
         let notchRect = CGRect(x: (panelW - notchW) / 2, y: 0, width: notchW, height: notchH)
         let openRect = CGRect(x: (panelW - openW) / 2, y: 0, width: openW, height: openH)
+        let pageRect = CGRect(x: (panelW - pageW) / 2, y: 0, width: pageW, height: openH)
         let wing = min(CGFloat(settings.closedWingWidth), (openW - notchW) / 2)
 
         return NotchGeometry(hasRealNotch: real, notchSize: CGSize(width: notchW, height: notchH),
-                             panelFrame: panelFrame, notchRect: notchRect, openRect: openRect, wingWidth: wing,
+                             panelFrame: panelFrame, notchRect: notchRect, openRect: openRect, pageRect: pageRect,
+                             scale: scale, topBarScale: topBarScale, wingWidth: wing,
                              closedHeight: max(notchH, notchH + CGFloat(settings.closedHeightExtra)))
     }
 

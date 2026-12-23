@@ -18,10 +18,15 @@ struct LayoutSettingsView: View {
                 moduleRows(\.rightModules)
             }
             Section("Size") {
-                LabeledSlider(title: "Open width", value: $store.settings.openWidth, range: 480...820, step: 2,
-                              format: { "\(Int($0)) pt" })
-                LabeledSlider(title: "Open height", value: $store.settings.openHeight, range: 150...280, step: 2,
-                              format: { "\(Int($0)) pt" })
+                if store.settings.appStyle == .widget {
+                    LabeledSlider(title: "Widget size", value: $store.settings.widgetScale, range: WidgetMetrics.scaleRange,
+                                  step: 0.05, format: { "\(Int(($0 * 100).rounded()))%" })
+                } else {
+                    LabeledSlider(title: "Open width", value: $store.settings.openWidth, range: 480...820, step: 2,
+                                  format: { "\(Int($0)) pt" })
+                    LabeledSlider(title: "Open height", value: $store.settings.openHeight, range: 150...280, step: 2,
+                                  format: { "\(Int($0)) pt" })
+                }
             }
         }
     }

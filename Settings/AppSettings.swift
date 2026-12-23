@@ -2,7 +2,7 @@ import Foundation
 
 /// A button in the open notch's top bar (SPEC §10.3).
 enum TopModule: String, Codable, CaseIterable, Identifiable, Sendable {
-    case homeFiles, screenBrightness, keyboardBrightness, timer, stopwatch, counter
+    case homeFiles, screenBrightness, keyboardBrightness, timer, stopwatch
     var id: String { rawValue }
 
     var title: String {
@@ -12,7 +12,6 @@ enum TopModule: String, Codable, CaseIterable, Identifiable, Sendable {
         case .keyboardBrightness: "Keyboard brightness"
         case .timer: "Timer"
         case .stopwatch: "Stopwatch"
-        case .counter: "Counter"
         }
     }
 
@@ -23,7 +22,6 @@ enum TopModule: String, Codable, CaseIterable, Identifiable, Sendable {
         case .keyboardBrightness: "light.max"
         case .timer: "timer"
         case .stopwatch: "stopwatch"
-        case .counter: "plusminus"
         }
     }
 
@@ -31,13 +29,12 @@ enum TopModule: String, Codable, CaseIterable, Identifiable, Sendable {
         switch self {
         case .timer: .timer
         case .stopwatch: .stopwatch
-        case .counter: .counter
         default: nil
         }
     }
 
     static let defaultLeft: [TopModule] = [.homeFiles, .screenBrightness, .keyboardBrightness]
-    static let defaultRight: [TopModule] = [.timer, .stopwatch, .counter]
+    static let defaultRight: [TopModule] = [.timer, .stopwatch]
 }
 
 /// Which alarm sound plays: a macOS sound or one the user imported (copied into sounds/).
@@ -76,6 +73,8 @@ struct AppSettings: Codable, Equatable, Sendable {
     var closeDelay: Double = 0
     var pausedMusicVisibleMinutes: Double = 10
     // Appearance
+    /// New installs start with Classic; see SettingsStore.convertStyleIfNeeded for older ones.
+    var appStyle = AppStyle.classic
     var selectedThemeID = Theme.defaultID
     // Music
     var musicBarCount = 5
@@ -94,6 +93,10 @@ struct AppSettings: Codable, Equatable, Sendable {
     var hiddenModules: [TopModule] = []
     var openWidth: Double = 640
     var openHeight: Double = 176
+    // Widget style
+    var widgetOrder = NotchWidget.allCases
+    var hiddenWidgets: [NotchWidget] = []
+    var widgetScale: Double = 1
     var closedWingWidth: Double = 39
     /// Extra height for the closed shape, because the physical notch hangs a bit below what macOS reports.
     var closedHeightExtra: Double = 0
@@ -106,6 +109,11 @@ struct AppSettings: Codable, Equatable, Sendable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = AppSettings()
         func v<T: Decodable>(_ key: CodingKeys, _ fallback: T) -> T { (try? c.decode(T.self, forKey: key)) ?? fallback }
+        // Names from other versions (like the counter, removed in v0.7) are skipped one by one, so
+        // they don't throw away the rest of the list.
+        func list<T: RawRepresentable>(_ key: CodingKeys, _ fallback: [T]) -> [T] where T.RawValue == String {
+            (try? c.decode([String].self, forKey: key))?.compactMap(T.init(rawValue:)) ?? fallback
+        }
         schemaVersion = v(.schemaVersion, d.schemaVersion)
         notchOnAllScreens = v(.notchOnAllScreens, d.notchOnAllScreens)
         showFakeNotchWhenIdle = v(.showFakeNotchWhenIdle, d.showFakeNotchWhenIdle)
@@ -113,6 +121,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         hoverOpenDelay = v(.hoverOpenDelay, d.hoverOpenDelay)
         closeDelay = v(.closeDelay, d.closeDelay)
         pausedMusicVisibleMinutes = v(.pausedMusicVisibleMinutes, d.pausedMusicVisibleMinutes)
+        appStyle = v(.appStyle, d.appStyle)
         selectedThemeID = v(.selectedThemeID, d.selectedThemeID)
         musicBarCount = v(.musicBarCount, d.musicBarCount)
         musicBarSpeed = v(.musicBarSpeed, d.musicBarSpeed)
@@ -122,25 +131,37 @@ struct AppSettings: Codable, Equatable, Sendable {
         alarmVolume = v(.alarmVolume, d.alarmVolume)
         animations = v(.animations, d.animations)
         springEditorAdvanced = v(.springEditorAdvanced, d.springEditorAdvanced)
-        leftModules = Self.cleaned(v(.leftModules, d.leftModules), allowed: TopModule.defaultLeft)
-        rightModules = Self.cleaned(v(.rightModules, d.rightModules), allowed: TopModule.defaultRight)
-        hiddenModules = v(.hiddenModules, d.hiddenModules)
+        leftModules = Self.cleaned(list(.leftModules, d.leftModules), allowed: TopModule.defaultLeft)
+        rightModules = Self.cleaned(list(.rightModules, d.rightModules), allowed: TopModule.defaultRight)
+        hiddenModules = list(.hiddenModules, d.hiddenModules)
         openWidth = v(.openWidth, d.openWidth)
         openHeight = v(.openHeight, d.openHeight)
+        widgetOrder = Self.cleaned(list(.widgetOrder, d.widgetOrder), allowed: NotchWidget.allCases)
+        hiddenWidgets = list(.hiddenWidgets, d.hiddenWidgets)
+        widgetScale = v(.widgetScale, d.widgetScale)
         closedWingWidth = v(.closedWingWidth, d.closedWingWidth)
         closedHeightExtra = v(.closedHeightExtra, d.closedHeightExtra)
         showDebugOverlay = v(.showDebugOverlay, d.showDebugOverlay)
     }
 
     /// Keeps a saved order valid: no duplicates, nothing from the other group, nothing missing.
-    private static func cleaned(_ list: [TopModule], allowed: [TopModule]) -> [TopModule] {
-        var seen = Set<TopModule>()
+    private static func cleaned<T: Hashable>(_ list: [T], allowed: [T]) -> [T] {
+        var seen = Set<T>()
         let kept = list.filter { allowed.contains($0) && seen.insert($0).inserted }
         return kept + allowed.filter { !seen.contains($0) }
     }
 
     func isVisible(_ m: TopModule) -> Bool { !hiddenModules.contains(m) }
 
-    /// Tools in the user's order, without hidden ones.
+    /// The widgets to show, in the user's order. At least one always shows.
+    var visibleWidgets: [NotchWidget] {
+        let shown = widgetOrder.filter { !hiddenWidgets.contains($0) }
+        return shown.isEmpty ? [widgetOrder.first ?? .media] : shown
+    }
+
+    /// Whether the timer/stopwatch panel is on screen (always in Classic).
+    var showsToolPanel: Bool { appStyle == .classic || visibleWidgets.contains(.timer) }
+
+    /// The top bar's tool buttons in the user's order, without hidden ones.
     var visibleTools: [Tool] { rightModules.filter(isVisible).compactMap(\.tool) }
 }

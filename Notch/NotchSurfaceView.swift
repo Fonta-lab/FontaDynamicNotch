@@ -31,11 +31,12 @@ struct NotchSurfaceView: View {
         ZStack {
             shape
                 .fill(Color.black)
-                .shadow(color: theme.shadowColor.opacity(isOpen && theme.shadowEnabled ? theme.shadowOpacity : 0),
+                .opacity(isOpen && floating ? 0 : 1)   // the widgets have their own backgrounds
+                .shadow(color: theme.shadowColor.opacity(isOpen && !floating && theme.shadowEnabled ? theme.shadowOpacity : 0),
                         radius: theme.shadowRadius, y: theme.shadowYOffset)
             NotchBackgroundView(theme: theme, color: solidBackground)
                 .clipShape(shape)
-                .opacity(isOpen ? 1 : 0)   // closed is always pure black
+                .opacity(isOpen && !floating ? 1 : 0)   // closed is always pure black
         }
     }
 

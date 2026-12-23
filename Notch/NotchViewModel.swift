@@ -14,8 +14,9 @@ enum CloseBlocker: String, Hashable, Sendable {
 @MainActor @Observable
 final class NotchViewModel {
     var geometry: NotchGeometry
-    /// The selected theme; changes apply live.
-    var theme: Theme { ThemeStore.shared.current }
+    /// The selected theme as the chosen style draws it; changes apply live.
+    var theme: Theme { ThemeStore.shared.current.styled(style) }
+    var style: AppStyle { SettingsStore.shared.settings.appStyle }
     var screenName: String
     var isBuiltin: Bool
     /// False when the lid is closed (no built-in display anywhere).
@@ -32,6 +33,12 @@ final class NotchViewModel {
     @ObservationIgnored var blockerHandler: ((CloseBlocker, Bool) -> Void)?
     /// The mouse inside the open notch, for hover highlights (see NotchPointer).
     @ObservationIgnored let pointer = NotchPointer()
+    @ObservationIgnored let swipes = SwipeRouter()
+    /// Widget style: where the top-bar pills are now (panel coordinates), measured by the top bar.
+    @ObservationIgnored var leftPill = CGRect.zero { didSet { if leftPill != oldValue { onPillsMoved?() } } }
+    @ObservationIgnored var rightPill = CGRect.zero { didSet { if rightPill != oldValue { onPillsMoved?() } } }
+    /// Tells the controller to check again what's under a mouse that isn't moving.
+    @ObservationIgnored var onPillsMoved: (() -> Void)?
 
     init(geometry: NotchGeometry, screenName: String, isBuiltin: Bool, settings: AppSettings) {
         self.geometry = geometry
@@ -39,6 +46,33 @@ final class NotchViewModel {
         self.isBuiltin = isBuiltin
         self.showFakeNotchWhenIdle = settings.showFakeNotchWhenIdle
         self.showDebugOverlay = settings.showDebugOverlay
+    }
+
+    // MARK: Open area
+
+    /// What's shown under the top bar: in Widget the row of widgets, or the wider Files tab / alarm.
+    var openRect: CGRect {
+        style == .widget && (tab == .files || AlarmService.shared.isRinging) ? geometry.pageRect : geometry.openRect
+    }
+
+    /// The parts of the open notch that take clicks. In Widget that's the pills and the widgets, not
+    /// the see-through corners beside them.
+    var clickRects: [CGRect] {
+        guard style == .widget else { return [openRect] }
+        let notchHeight = geometry.notchRect.height
+        var strip = geometry.closedRect(left: 0, right: 0)
+        for pill in [leftPill, rightPill] where !pill.isEmpty { strip = strip.union(pill.insetBy(dx: -Spacing.s, dy: 0)) }
+        strip = CGRect(x: strip.minX, y: 0, width: strip.width, height: max(notchHeight, strip.maxY))
+        let body = openRect
+        return [strip, CGRect(x: body.minX, y: notchHeight, width: body.width, height: body.height - notchHeight)]
+    }
+
+    /// Staying inside this keeps the notch open: everything that's shown, and in Widget also the
+    /// space between (so moving from a pill to a small widget doesn't close it) and the closed notch
+    /// it was opened from.
+    var stayOpenRect: CGRect {
+        guard style == .widget else { return openRect }
+        return clickRects.reduce(hotZone) { $0.union($1) }
     }
 
     // MARK: Closed wings (SPEC §4.1)

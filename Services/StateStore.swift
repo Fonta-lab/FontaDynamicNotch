@@ -1,6 +1,6 @@
 import Foundation
 
-/// Loads and saves state.json (timers, stopwatch, counters, last tool).
+/// Loads and saves state.json (timers, stopwatch, last tool).
 /// Saves are debounced 0.5 s and written off the main thread; also written on quit and before sleep.
 @MainActor
 final class StateStore {
@@ -21,7 +21,6 @@ final class StateStore {
         loaded = true
         ToolState.shared.restore(state.lastTool)
         StopwatchStore.shared.restore(state.stopwatch)
-        CounterStore.shared.restore(state.counters, selectedID: state.selectedCounterID)
         TimerStore.shared.restore(state.timerList, selectedID: state.selectedTimerID)
     }
 
@@ -48,8 +47,6 @@ final class StateStore {
         s.timerList = TimerStore.shared.timers
         s.selectedTimerID = TimerStore.shared.selectedID
         s.stopwatch = StopwatchStore.shared.state
-        s.counters = CounterStore.shared.counters
-        s.selectedCounterID = CounterStore.shared.selectedID
         s.lastTool = ToolState.shared.lastUsed
         return s
     }

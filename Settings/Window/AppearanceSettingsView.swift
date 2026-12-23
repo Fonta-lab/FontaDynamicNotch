@@ -10,6 +10,18 @@ struct AppearanceSettingsView: View {
 
     var body: some View {
         Form {
+            Section {
+                Picker("Style", selection: $settings.settings.appStyle) {
+                    Text("Classic").tag(AppStyle.classic)
+                    Text("Widget").tag(AppStyle.widget)
+                }
+                .pickerStyle(.segmented)
+            } footer: {
+                Text(settings.settings.appStyle == .classic
+                     ? "One panel around the notch, Solid or Liquid Glass."
+                     : "Separate Liquid Glass widgets floating under the notch.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             Section("Themes") {
                 Picker("Theme", selection: $settings.settings.selectedThemeID) {
                     ForEach(themes.all) { t in

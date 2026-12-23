@@ -53,6 +53,7 @@ struct OutputDeviceList: View {
     var onClickOutside: (() -> Void)? = nil
     private var audio: AudioService { .shared }
     @Environment(\.notchGlassControls) private var glass
+    @Environment(\.notchScale) private var k
     @State private var clickMonitors: [Any] = []
 
     var body: some View {
@@ -68,26 +69,26 @@ struct OutputDeviceList: View {
                             Text(device.name).lineLimit(1).truncationMode(.tail)
                             Spacer(minLength: Spacing.xs)
                             if device.id == audio.state.defaultDeviceID {
-                                Image(systemName: "checkmark").font(.caption.weight(.bold))
+                                Image(systemName: "checkmark").font(.notch(.caption1, k).weight(.bold))
                             }
                         }
-                        .font(.subheadline.weight(.medium))
+                        .font(.notch(.subheadline, k).weight(.medium))
                         .foregroundStyle(theme.primaryText)
                         .padding(.horizontal, Spacing.s)
-                        .frame(height: 24)
+                        .frame(height: 24 * k)
                         .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(NotchButtonStyle(radius: theme.buttonRadius(height: 24), tint: theme.primaryText))
+                    .buttonStyle(NotchButtonStyle(radius: theme.buttonRadius(height: 24 * k), tint: theme.primaryText))
                     .accessibilityAddTraits(device.id == audio.state.defaultDeviceID ? .isSelected : [])
                 }
             }
             .padding(Spacing.xs)
         }
-        .frame(maxHeight: 88)
+        .frame(maxHeight: 88 * k)
         .fixedSize(horizontal: false, vertical: true)
         .background {
             // Rows sit Spacing.xs in, so the list's corner is the rows' corner plus that gap.
-            let shape = RoundedRectangle(cornerRadius: theme.buttonRadius(height: 24) + Spacing.xs, style: .continuous)
+            let shape = RoundedRectangle(cornerRadius: theme.buttonRadius(height: 24 * k) + Spacing.xs, style: .continuous)
             if glass {
                 NotchPanelBackground(shape: shape, tint: theme.primaryText, strength: 0)
             } else {

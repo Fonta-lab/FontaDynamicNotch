@@ -35,9 +35,10 @@ struct NotchView: View {
                     OpenContentView(model: model, settings: settings, coverNamespace: coverNamespace)
                         // On light glass, icons and text get a soft shadow so they look pressed
                         // into the glass, like Control Center (and stay readable on bright glass).
-                        .shadow(color: .black.opacity(glassControls ? 0.3 : 0), radius: 1.5, y: 1)
-                        .frame(width: g.openRect.width, height: g.openRect.height)
-                        .offset(x: g.openRect.minX)
+                        .shadow(color: .black.opacity(floating ? 0.3 : 0), radius: 1.5, y: 1)
+                        // Widget is laid out across the whole panel, centred on the notch.
+                        .frame(width: floating ? g.panelFrame.width : g.openRect.width, height: g.openRect.height)
+                        .offset(x: floating ? 0 : g.openRect.minX)
                         .transition(contentTransition)
                 } else if model.wingsVisible {
                     ClosedWingsView(model: model, settings: settings, coverNamespace: coverNamespace)
@@ -59,19 +60,26 @@ struct NotchView: View {
         .environment(\.notchGlassControls, glassControls)
         .environment(\.notchGlassScheme, t.glassColorScheme(system: colorScheme))
         .environment(\.notchFloating, floating)
+        .environment(\.notchWidgetSurface, surface)
+        .environment(\.notchWidgetTint, floating ? t.glassTint(artwork: spotify.isMusicActive ? spotify.artworkColor : nil) : nil)
+        .environment(\.notchWidgetDimming, t.glassDimming)
+        .environment(\.notchSwipes, model.swipes)
         .environment(\.notchPointer, model.pointer)
         .environment(\.notchActions, NotchActions(
             setCloseBlocker: { [model] blocker, on in model.blockerHandler?(blocker, on) },
             dismissToken: model.dismissToken))
     }
 
-    /// "Control Center style": glass tiles and buttons, and icons that look pressed into the glass.
-    private var glassControls: Bool {
-        let t = model.theme
-        return t.isGlass && t.glassButtons && GlassSupport.isFullGlassAvailable && !reduceTransparency
+    /// The Widget style: separate widgets and no panel, on every macOS version.
+    private var floating: Bool { model.style == .widget }
+
+    /// What those widgets are made of here.
+    private var surface: WidgetSurface {
+        reduceTransparency ? .opaque : GlassSupport.isFullGlassAvailable ? .glass : .material
     }
 
-    private var floating: Bool { glassControls && model.theme.floatingWidgets }
+    /// Real glass buttons on the widgets.
+    private var glassControls: Bool { floating && surface == .glass }
 
     private struct WingKey: Equatable { let left: CGFloat; let right: CGFloat }
 
@@ -94,68 +102,102 @@ struct NotchView: View {
 
 }
 
-/// Everything inside the open notch: the top bar and the Home tab (or the alarm while ringing).
+/// Everything inside the open notch: the top bar and the Home tab (or the Files tab, or the alarm
+/// while ringing).
 struct OpenContentView: View {
     let model: NotchViewModel
     let settings: AppSettings
     let coverNamespace: Namespace.ID
-    @Environment(\.notchGlassControls) private var glassControls
     private var alarm: AlarmService { .shared }
+    private var isWidget: Bool { model.style == .widget }
 
     var body: some View {
-        let theme = model.theme
         VStack(spacing: 0) {
-            TopBarView(geometry: model.geometry.relativeToOpenRect, theme: theme, settings: settings,
-                       showScreenBrightness: model.showsScreenBrightness,
-                       showKeyboardBrightness: model.showsKeyboardBrightness,
-                       tab: model.tab,
+            TopBarView(model: model, theme: model.theme, settings: settings,
                        onSelectTab: { tab in withAnimation(settings.animations.tabSwitch.animation) { model.tab = tab } })
-            Group {
-                if alarm.isRinging {
-                    AlarmView(theme: theme)
-                        .background {
-                            NotchPanelBackground(shape: RoundedRectangle(cornerRadius: theme.panelRadius + 6,
-                                                                         style: .continuous),
-                                                 tint: theme.primaryText, strength: 0)
-                                .padding(-6)
-                        }
-                        .popIn(1)
-                        .transition(.opacity)
-                } else if model.tab == .files {
-                    FilesTabView(theme: theme)
-                        .transition(.opacity)
-                } else {
-                    // Music block centred vertically against the (full-height) tool panel.
-                    HStack(alignment: .center, spacing: Spacing.m) {
-                        MediaPanelView(theme: theme, settings: settings, coverNamespace: coverNamespace)
-                            // With glass tiles the music sits in its own tile, like Control Center's
-                            // music tile, padded so the cover's corner is concentric with the tile's.
-                            .padding(glassControls ? MusicTile.inset : 0)
-                            .frame(maxHeight: .infinity)   // same height as the tool panel
-                            // The tile and the controls pop in; the cover doesn't, it grows out of the
-                            // small cover beside the closed notch (see MediaPanelView).
-                            .background {
-                                NotchPanelBackground(shape: RoundedRectangle(cornerRadius: theme.panelRadius,
-                                                                             style: .continuous),
-                                                     tint: theme.primaryText, strength: 0)
-                                    .popIn(1)
-                            }
-                        // Hidden when every tool is turned off in Settings › Layout & Modules.
-                        if !settings.visibleTools.isEmpty {
-                            ToolPanelView(theme: theme, spring: settings.animations.tabSwitch.animation,
-                                          visibleTools: settings.visibleTools)
-                                .frame(width: 172)
-                                .popIn(2)
-                        }
-                    }
-                    .transition(.opacity)
-                }
-            }
-            .padding(.horizontal, Spacing.l)   // same leading edge as the top bar
-            .padding(.top, Spacing.s)
-            // Glass tiles need their inner padding: they take some of the bottom margin instead.
-            .padding(.bottom, glassControls ? Spacing.s : Spacing.l)
+            if isWidget { widgetPage } else { classicPage }
         }
+    }
+
+    // MARK: Widget
+
+    /// Fixed-size widgets in a row, centred under the notch. The Files tab and the alarm replace it.
+    private var widgetPage: some View {
+        let k = model.geometry.scale
+        let theme = model.theme.forWidgets(scale: k)
+        let pageWidth = model.geometry.pageRect.width - WidgetMetrics.sideMargin * 2 * k
+        return Group {
+            if alarm.isRinging {
+                AlarmView(theme: theme)
+                    .padding(.horizontal, Spacing.l * k)
+                    .frame(width: pageWidth)
+                    .background { NotchPanelBackground(shape: widgetShape(theme), tint: theme.primaryText) }
+                    .popIn(1)
+                    .transition(.opacity)
+            } else if model.tab == .files {
+                FilesTabView(theme: theme)
+                    .frame(width: pageWidth)
+                    .transition(.opacity)
+            } else {
+                HStack(spacing: WidgetMetrics.gap * k) {
+                    ForEach(Array(settings.visibleWidgets.enumerated()), id: \.element) { i, widget in
+                        self.widget(widget, order: i + 1, theme: theme)
+                            .frame(width: WidgetMetrics.width(widget) * k)
+                    }
+                }
+                .transition(.opacity)
+            }
+        }
+        .frame(height: WidgetMetrics.height * k)
+        .padding(.vertical, WidgetMetrics.verticalMargin * k)
+        .environment(\.notchScale, k)
+    }
+
+    /// `order` is the widget's place in the pop-in.
+    @ViewBuilder private func widget(_ widget: NotchWidget, order: Int, theme: Theme) -> some View {
+        switch widget {
+        case .media:
+            // The widget and its controls pop in; the cover doesn't, it grows out of the small cover
+            // beside the closed notch.
+            MediaPanelView(theme: theme, settings: settings, coverNamespace: coverNamespace, popOrder: order)
+                .background {
+                    NotchPanelBackground(shape: widgetShape(theme), tint: theme.primaryText).popIn(order)
+                }
+        case .timer:
+            ToolPanelView(theme: theme, spring: settings.animations.tabSwitch.animation)
+                .popIn(order)
+        }
+    }
+
+    private func widgetShape(_ theme: Theme) -> RoundedRectangle {
+        RoundedRectangle(cornerRadius: theme.panelRadius, style: .continuous)
+    }
+
+    // MARK: Classic
+
+    private var classicPage: some View {
+        let theme = model.theme
+        return Group {
+            if alarm.isRinging {
+                AlarmView(theme: theme)
+                    .transition(.opacity)
+            } else if model.tab == .files {
+                FilesTabView(theme: theme)
+                    .transition(.opacity)
+            } else {
+                // Music block centred vertically against the (full-height) tool panel.
+                HStack(alignment: .center, spacing: Spacing.m) {
+                    MediaPanelView(theme: theme, settings: settings, coverNamespace: coverNamespace)
+                        .frame(maxHeight: .infinity)   // same height as the tool panel
+                    ToolPanelView(theme: theme, spring: settings.animations.tabSwitch.animation)
+                        .frame(width: 172)
+                }
+                .transition(.opacity)
+            }
+        }
+        .padding(.horizontal, Spacing.l)   // same leading edge as the top bar
+        .padding(.top, Spacing.s)
+        .padding(.bottom, Spacing.l)
     }
 }
 
@@ -166,6 +208,7 @@ struct DebugOverlayView: View {
     var body: some View {
         let g = model.geometry
         ZStack(alignment: .topLeading) {
+            if g.pageRect != g.openRect { outline(g.pageRect, .blue.opacity(0.4)) }
             outline(g.openRect, .blue)
             outline(model.hotZone, .red, fill: model.isMouseInside && !model.isOpen ? 0.35 : 0)
             outline(model.closedRect, .green)
@@ -193,9 +236,4 @@ struct DebugOverlayView: View {
             .frame(width: r.width, height: r.height)
             .offset(x: r.minX, y: r.minY)
     }
-}
-
-/// The music tile's inner padding with glass tiles.
-enum MusicTile {
-    static let inset: CGFloat = 6
 }

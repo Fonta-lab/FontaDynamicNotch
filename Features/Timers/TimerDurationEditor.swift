@@ -7,7 +7,7 @@ import SwiftUI
 struct TimerDurationEditor: View {
     let duration: TimeInterval
     let theme: Theme
-    var font: Font = ToolPanelStyle.valueFont
+    let font: Font
 
     enum Unit: CaseIterable {
         case hours, minutes, seconds

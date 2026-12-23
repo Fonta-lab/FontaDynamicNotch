@@ -19,7 +19,7 @@
 - 🔊 **Audio**: system volume, mute and output-device picker
 - 💡 **Brightness**: screen and keyboard backlight sliders (where macOS allows it)
 - ⏲️ **Timers**: set any length right in the notch (scroll or drag a number), up to 3 timers running at once, star the times you use often; alarms, kept across restarts
-- ⏱️ **Stopwatch** with laps, and named 🔢 **counters**
+- ⏱️ **Stopwatch** with laps; swipe sideways with two fingers to move between timer and stopwatch
 - 📁 **Files tab**: a temporary file shelf, AirDrop and Trash drop zones
 - 🎨 **Fully customizable**: themes (JSON import/export), colors, corner radii, slider and knob style, layout and module order, spring settings for every animation
 - 🫧 **Liquid Glass themes** (macOS 26+): clear glass widgets that float under the notch, with Control Center's bevelled glass edges, following your Mac's light or dark mode

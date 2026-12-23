@@ -3,18 +3,19 @@ import UniformTypeIdentifiers
 
 /// Files tab (SPEC §8): the shelf on the left, AirDrop and Trash drop zones on the right.
 struct FilesTabView: View {
+    @Environment(\.notchScale) private var k
     let theme: Theme
     private var shelf: ShelfStore { .shared }
 
     var body: some View {
-        HStack(spacing: Spacing.m) {
+        HStack(spacing: Spacing.m * k) {
             ShelfView(theme: theme)
                 .popIn(1)
             AirDropZone(theme: theme)
-                .frame(width: 92)
+                .frame(width: 92 * k)
                 .popIn(2)
             TrashZone(theme: theme)
-                .frame(width: 92)
+                .frame(width: 92 * k)
                 .popIn(3)
         }
     }
@@ -22,6 +23,7 @@ struct FilesTabView: View {
 
 /// The row of files. Drop files here to keep them; drag them out to use them; click to select.
 struct ShelfView: View {
+    @Environment(\.notchScale) private var k
     let theme: Theme
     private var shelf: ShelfStore { .shared }
     @State private var targeted = false
@@ -32,15 +34,15 @@ struct ShelfView: View {
                                  tint: theme.primaryText, strength: targeted ? Highlight.selected : Highlight.panel)
             if shelf.items.isEmpty {
                 VStack(spacing: Spacing.s) {
-                    Image(systemName: "tray.and.arrow.down").font(.title)
-                    Text("Drop files here").font(.callout.weight(.medium))
+                    Image(systemName: "tray.and.arrow.down").font(.notch(.title1, k))
+                    Text("Drop files here").font(.notch(.callout, k).weight(.medium))
                 }
                 .foregroundStyle(theme.secondaryText)
             } else {
                 VStack(alignment: .trailing, spacing: Spacing.xxs) {
                     Button("Clear all") { shelf.clear() }
                         .buttonStyle(.plain)
-                        .font(.caption.weight(.semibold))
+                        .font(.notch(.caption1, k).weight(.semibold))
                         .foregroundStyle(theme.secondaryText)
                         .padding(.trailing, Spacing.m)
                         .padding(.top, Spacing.s)
@@ -70,6 +72,7 @@ struct ShelfView: View {
 }
 
 struct ShelfItemView: View {
+    @Environment(\.notchScale) private var k
     let item: ShelfItem
     let selected: Bool
     let theme: Theme
@@ -84,13 +87,13 @@ struct ShelfItemView: View {
                     Image(nsImage: NSWorkspace.shared.icon(for: .data)).resizable().aspectRatio(contentMode: .fit)
                 }
             }
-            .frame(width: 44, height: 44)
+            .frame(width: 44 * k, height: 44 * k)
             Text(item.name)
-                .font(.caption.weight(.medium))
+                .font(.notch(.caption1, k).weight(.medium))
                 .foregroundStyle(theme.primaryText)
                 .lineLimit(2)
                 .multilineTextAlignment(.center)
-                .frame(width: 60, height: 22, alignment: .top)
+                .frame(width: 60 * k, height: 22 * k, alignment: .top)
         }
         .padding(Spacing.xs)
         .background(RoundedRectangle(cornerRadius: theme.buttonRadius, style: .continuous)
@@ -99,7 +102,7 @@ struct ShelfItemView: View {
             if hovering {
                 Button { ShelfStore.shared.remove(item.id) } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .font(.body)
+                        .font(.notch(.body, k))
                         .foregroundStyle(.white, .black.opacity(0.6))
                         .frame(width: 20, height: 20)
                         .contentShape(Rectangle())
@@ -174,6 +177,7 @@ struct TrashZone: View {
 
 /// Shared look of the AirDrop and Trash zones.
 struct DropZoneBox: View {
+    @Environment(\.notchScale) private var k
     let symbol: String
     let title: String
     let message: String?
@@ -184,10 +188,10 @@ struct DropZoneBox: View {
     var body: some View {
         VStack(spacing: Spacing.s) {
             // Fixed icon height, so the AirDrop and Trash labels line up.
-            Image(systemName: symbol).font(.title.weight(.medium))
-                .frame(height: 28)
+            Image(systemName: symbol).font(.notch(.title1, k).weight(.medium))
+                .frame(height: 28 * k)
             Text(message ?? title)
-                .font((message == nil ? Font.callout : .caption).weight(.medium))
+                .font(Font.notch(message == nil ? .callout : .caption1, k).weight(.medium))
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
         }

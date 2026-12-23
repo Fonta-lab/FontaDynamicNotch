@@ -7,7 +7,6 @@ enum SettingsSection: String, CaseIterable, Identifiable {
     case animations = "Animations"
     case music = "Music"
     case timers = "Timers"
-    case counters = "Counters"
     case advanced = "Advanced"
 
     var id: String { rawValue }
@@ -20,7 +19,6 @@ enum SettingsSection: String, CaseIterable, Identifiable {
         case .animations: "wand.and.stars"
         case .music: "music.note"
         case .timers: "timer"
-        case .counters: "plusminus"
         case .advanced: "wrench.and.screwdriver"
         }
     }
@@ -44,7 +42,6 @@ struct SettingsView: View {
                 case .animations: AnimationSettingsView()
                 case .music: MusicSettingsView()
                 case .timers: TimerSettingsView()
-                case .counters: CounterSettingsView()
                 case .advanced: AdvancedSettingsView()
                 }
             }

@@ -12,6 +12,9 @@ final class SettingsStore {
 
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var loaded = false
+    /// True if the saved data is from before v0.7, or there is none: the style isn't chosen yet.
+    @ObservationIgnored private var styleUndecided = false
+    @ObservationIgnored private var isExistingUser = false
 
     nonisolated static var folder: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -23,13 +26,36 @@ final class SettingsStore {
 
     /// Reads settings.json on a background thread, then applies it.
     func load() async {
-        let loadedSettings = await Task.detached(priority: .userInitiated) { () -> AppSettings in
-            guard let data = try? Data(contentsOf: Self.fileURL),
-                  let s = try? JSONDecoder().decode(AppSettings.self, from: data) else { return AppSettings() }
-            return s
+        let loadedSettings = await Task.detached(priority: .userInitiated) { () -> LoadResult in
+            let data = try? Data(contentsOf: Self.fileURL)
+            let json = data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+            let settings = data.flatMap { try? JSONDecoder().decode(AppSettings.self, from: $0) }
+            let hasState = FileManager.default.fileExists(atPath: Self.folder.appendingPathComponent("state.json").path)
+            return LoadResult(settings: settings ?? AppSettings(), hasStyle: json?["appStyle"] != nil,
+                              existing: data != nil || hasState)
         }.value
         loaded = true
-        settings = loadedSettings
+        styleUndecided = !loadedSettings.hasStyle
+        isExistingUser = loadedSettings.existing
+        settings = loadedSettings.settings
+    }
+
+    private struct LoadResult: Sendable {
+        let settings: AppSettings
+        let hasStyle: Bool
+        let existing: Bool
+    }
+
+    /// First launch of v0.7 (runs once: afterwards the style is saved). People whose notch showed
+    /// floating widgets keep them (Widget); everyone else, and new installs, get Classic with the
+    /// theme's own Solid or Liquid Glass. Call after the themes are loaded.
+    func convertStyleIfNeeded(theme: Theme) {
+        guard loaded, styleUndecided else { return }
+        styleUndecided = false
+        settings.appStyle = isExistingUser && theme.showedFloatingWidgetsInV06 ? .widget : .classic
+        saveTask?.cancel()
+        let snapshot = settings
+        saveTask = Task.detached(priority: .utility) { Self.write(snapshot) }
     }
 
     private func scheduleSave() {

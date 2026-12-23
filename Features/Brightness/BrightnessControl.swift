@@ -3,7 +3,10 @@ import SwiftUI
 /// Top-bar brightness button. Hovering expands it sideways into a slider capsule (the neighbours
 /// slide aside); leaving collapses it, unless a drag is still going on.
 struct BrightnessControl: View {
-    @Environment(\.notchGlassControls) private var glass
+    /// In a floating pill the control sits against the notch, so its slider opens on the left of the
+    /// icon (away from the notch) and the icon stays under the mouse.
+    @Environment(\.notchFloating) private var floating
+    @Environment(\.notchScale) private var k
     let kind: BrightnessService.Kind
     let theme: Theme
     let spring: Animation
@@ -14,25 +17,19 @@ struct BrightnessControl: View {
 
     var body: some View {
         let expanded = hovering || dragging
-        HStack(spacing: Spacing.xs) {
+        HStack(spacing: Spacing.xs * k) {
+            if expanded && floating { slider }
             Image(systemName: symbol)
                 .font(.system(size: theme.topBarIconSize, weight: .semibold))
                 .foregroundStyle(theme.iconColor.opacity(0.9))
-                .frame(width: 20)
-            if expanded {
-                NotchSlider(value: service.level(kind), theme: theme, label: title,
-                            onChange: { service.set(kind, $0) },
-                            onEnd: { service.set(kind, $0) },
-                            onEditingChanged: { dragging = $0 })
-                    .frame(width: 64)
-                    .transition(.opacity.combined(with: .scale(scale: 0.95, anchor: .leading)))
-            }
+                .frame(width: 20 * k)
+            if expanded && !floating { slider }
         }
-        .padding(.leading, Spacing.xs)
-        .padding(.trailing, expanded ? Spacing.s : Spacing.xs)
-        .frame(height: TopBarMetrics.itemHeight)
+        .padding(.leading, (expanded && floating ? Spacing.s : Spacing.xs) * k)
+        .padding(.trailing, (expanded && !floating ? Spacing.s : Spacing.xs) * k)
+        .frame(height: TopBarMetrics.itemHeight * k)
         // On glass the pill around it is the background already; a fill on top showed as a white haze.
-        .background(Capsule().fill(theme.primaryText.opacity(expanded && !glass ? Highlight.hover : 0)))
+        .background(Capsule().fill(theme.primaryText.opacity(expanded && !floating ? Highlight.hover : 0)))
         .contentShape(Capsule())
         .notchHover { inside in
             hovering = inside
@@ -42,6 +39,15 @@ struct BrightnessControl: View {
         .help(title)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
+    }
+
+    private var slider: some View {
+        NotchSlider(value: service.level(kind), theme: theme, label: title,
+                    onChange: { service.set(kind, $0) },
+                    onEnd: { service.set(kind, $0) },
+                    onEditingChanged: { dragging = $0 })
+            .frame(width: 64 * k)
+            .transition(.opacity.combined(with: .scale(scale: 0.95, anchor: floating ? .trailing : .leading)))
     }
 
     private var title: String { kind == .screen ? "Screen brightness" : "Keyboard brightness" }

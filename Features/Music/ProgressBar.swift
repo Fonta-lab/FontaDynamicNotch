@@ -6,6 +6,7 @@ struct ProgressBar: View {
     let theme: Theme
     /// iPhone look: thicker bar without a knob until hovered, small times, time left as "−m:ss".
     var widgetStyle = false
+    @Environment(\.notchScale) private var k
     private var spotify: SpotifyService { .shared }
 
     @State private var dragFraction: Double?
@@ -16,7 +17,7 @@ struct ProgressBar: View {
             let pos = dragFraction.map { $0 * duration } ?? spotify.currentPosition(at: ctx.date)
             let fraction = duration > 0 ? min(1, max(0, pos / duration)) : 0
             VStack(spacing: widgetStyle ? 0 : Spacing.xs) {
-                NotchSlider(value: fraction, theme: widgetStyle ? theme.widgetSlider(height: 6) : theme, label: "Song position", enabled: duration > 0,
+                NotchSlider(value: fraction, theme: widgetStyle ? theme.widgetSlider(height: 5 * k, knob: 0.9) : theme, label: "Song position", enabled: duration > 0,
                             onChange: { dragFraction = $0 },
                             onEnd: { f in
                                 if duration > 0 { spotify.seek(to: f * duration) }
@@ -27,7 +28,7 @@ struct ProgressBar: View {
                     Spacer()
                     Text(widgetStyle ? "−" + Self.format(max(0, duration - pos)) : Self.format(duration))
                 }
-                .font((widgetStyle ? Font.caption2 : .caption).weight(.medium).monospacedDigit())
+                .font((widgetStyle ? Font.system(size: 9 * k) : .caption).weight(.medium).monospacedDigit())
                 .foregroundStyle(theme.secondaryText)
             }
         }

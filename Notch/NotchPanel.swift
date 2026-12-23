@@ -21,9 +21,16 @@ final class NotchPanel: NSPanel {
 
     var onRightMouseDown: ((NSEvent) -> Void)?
 
+    /// Sees every scroll event first and returns the ones the views should get (SwipeRouter).
+    var routeScroll: ((NSEvent) -> [NSEvent])?
+
     override func sendEvent(_ event: NSEvent) {
         if event.type == .rightMouseDown, let handler = onRightMouseDown {
             handler(event)
+            return
+        }
+        if event.type == .scrollWheel, let routeScroll {
+            for e in routeScroll(event) { super.sendEvent(e) }
             return
         }
         super.sendEvent(event)

@@ -268,11 +268,10 @@ final class ToolState {
     /// On open: a running timer wins, then a running stopwatch,
     /// otherwise the last tool used (SPEC §4.3).
     func prepareForOpen() {
-        let visible = SettingsStore.shared.settings.visibleTools
-        if visible.contains(.timer), TimerStore.shared.isRunning {
+        if TimerStore.shared.isRunning {
             selected = .timer
             TimerStore.shared.selectSoonestRunningIfIdle()
-        } else if visible.contains(.stopwatch), StopwatchStore.shared.isRunning {
+        } else if StopwatchStore.shared.isRunning {
             selected = .stopwatch
         } else {
             selected = lastUsed

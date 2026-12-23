@@ -3,15 +3,20 @@ import SwiftUI
 /// Theme editor section for the notch surface: Solid or Liquid Glass, and the glass options.
 struct SurfaceSettingsSection: View {
     @Binding var theme: Theme
+    private var isWidget: Bool { SettingsStore.shared.settings.appStyle == .widget }
+    /// The Widget style is always glass, whatever the theme's surface is.
+    private var isGlass: Bool { isWidget || theme.isGlass }
 
     var body: some View {
         Section {
-            Picker("Style", selection: $theme.surfaceStyle) {
-                Text("Solid").tag(SurfaceStyle.solid)
-                Text("Liquid Glass").tag(SurfaceStyle.liquidGlass)
+            if !isWidget {
+                Picker("Look", selection: $theme.surfaceStyle) {
+                    Text("Solid").tag(SurfaceStyle.solid)
+                    Text("Liquid Glass").tag(SurfaceStyle.liquidGlass)
+                }
+                .pickerStyle(.segmented)
             }
-            .pickerStyle(.segmented)
-            if theme.isGlass {
+            if isGlass {
                 Picker("Glass shade", selection: $theme.glassShade) {
                     Text("Automatic").tag(GlassShade.automatic)
                     Text("Light").tag(GlassShade.light)
@@ -51,21 +56,12 @@ struct SurfaceSettingsSection: View {
                               format: { "\(Int($0 * 100))%" })
                 LabeledSlider(title: "Darken for legibility", value: $theme.glassDimming, range: 0...0.7,
                               format: { "\(Int($0 * 100))%" })
-                Toggle(isOn: $theme.glassButtons) {
-                    Text("Control Center style")
-                    Text("Glass panels and buttons inside the notch, and bright glass edges.")
-                }
-                Toggle(isOn: $theme.floatingWidgets) {
-                    Text("Floating widgets")
-                    Text("When open, no background panel: the glass widgets float under the notch.")
-                }
-                .disabled(!theme.glassButtons)
                 Toggle("Glass also when closed", isOn: $theme.glassWhenClosed)
             }
         } header: {
             Text("Surface")
         } footer: {
-            if theme.isGlass { footer }
+            if isGlass { footer }
         }
     }
 
