@@ -16,6 +16,13 @@ struct AppearanceSettingsView: View {
                     Text("Widget").tag(AppStyle.widget)
                 }
                 .pickerStyle(.segmented)
+                Toggle("Show calendar", isOn: Binding(
+                    get: { settings.settings.showsCalendar },
+                    set: { on in
+                        settings.settings.showsCalendar = on
+                        if on { CalendarStore.shared.requestAccess() }   // macOS asks only the first time
+                    }))
+                    .disabled(settings.settings.appStyle == .widget && settings.settings.visibleWidgets == [.calendar])
             } footer: {
                 Text(settings.settings.appStyle == .classic
                      ? "One panel around the notch, Solid or Liquid Glass."

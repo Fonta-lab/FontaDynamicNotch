@@ -24,6 +24,10 @@
 	<true/>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>Used to show and control what's playing in Spotify.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Shows your events in the notch's calendar.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>Shows your reminders in the notch's calendar, and lets you tick them off.</string>
 	<key>SUEnableAutomaticChecks</key>
 	<true/>
 	<key>SUFeedURL</key>

@@ -154,7 +154,7 @@ Do **not** close while:
   - **Widget:** always Liquid Glass; separate floating widgets, see "Widget style" below.
   - **First launch of v0.7** (once, `SettingsStore.convertStyleIfNeeded`): new installs get Classic; people whose notch showed floating widgets in v0.6 get Widget; everyone else gets Classic with their Solid or Liquid Glass.
 - Classic default open size: **640 × 176 pt** including the top bar (the user's own setting, made the default in v0.6; 604 × 176 in v0.4–0.5, 600 × 190 before). Configurable.
-- **Widget style (v0.7), sizes at 100 %:** media player 302 × 144, timer/stopwatch 155 × 144, 12 pt apart, 16 pt side margins, 8 pt above and below; default order media, timer. All widgets have the same 26 pt continuous corners. The row is centred under the notch. One size scale (85–125 %) resizes everything; it is reduced by itself on a screen too narrow for the row, and the pills never get taller than the notch.
+- **Widget style (v0.7), sizes at 100 %:** media player 302 × 144, timer/stopwatch 155 × 144, 12 pt apart, 16 pt side margins, 8 pt above and below; default order media, timer/stopwatch, calendar (302 × 144). All three: 783 pt, 815 with the margins. All widgets have the same 26 pt continuous corners. The row is centred under the notch. One size scale (85–125 %) resizes everything; it is reduced by itself on a screen too narrow for the row, and the pills never get taller than the notch.
   - The top-bar pills sit 8 pt from the notch on each side, wherever the widgets are, and grow away from it (the brightness slider opens on the left of its icon).
   - The Files tab and the ringing alarm replace the row; they are never narrower than media + timer.
   - Clicks: only the pills and the widgets' area take them. Hover: the notch also stays open in the see-through space between a pill and a small widget.
@@ -266,6 +266,13 @@ Removed in v0.7. A saved state whose last tool was the counter opens on the time
 - Settings: sound chosen from `/System/Library/Sounds` or a user-imported audio file (copied into Application Support), preview button, alarm volume (relative).
 - If the app cannot play sound (e.g. the output device disappears), post a notification as a fallback.
 
+### 7.5 Calendar (v0.7)
+- **Data:** EventKit, full access to events and reminders. Read off the main thread, and only while a calendar is on screen; changes made meanwhile mark it as old. Follows EventKit's change notification, midnight and time-zone changes.
+- **Permission:** never asked at launch. Asked by the widget's "Allow calendar access" button or when the calendar is switched on in Settings. If refused, the widget says so with a button to System Settings.
+- **Look:** month (bold) and year top left; day disc beside them; below, the selected day's list: a bar in the calendar's original colour, title on up to two lines, location, start and end times. All-day events first. Events that ended today are dimmed. Reminders have a round checkbox in their list's colour. Reminders already done and declined invitations aren't shown; one ticked in the notch stays until the list is shown again. Clicking an event opens it in Calendar. The list starts at the first event that hasn't ended.
+- **Day disc:** 10 days back to 10 ahead, drawn as the rim of a disc seen from the front. A sideways two-finger swipe anywhere on the calendar turns it (vertical scrolls the list, same `SwipeRouter` as §4.3); it glides, settles on a day, gives way softly at the ends, ticks the trackpad once per day. Clicking a day turns to it. Opening the notch goes back to today. Flat, without glide, with Reduce Motion.
+- **Where:** Widget: on by default. Classic: off by default; a 240 pt block right of the timer/stopwatch, and the open notch gets that much wider (never wider than the screen).
+
 ---
 
 ## 8. Files tab (shelf, AirDrop, Trash)
@@ -306,7 +313,7 @@ Also configurable: hover-open delay (default 0.08 s since v0.6) and close delay 
 A macOS-style window (SwiftUI, sidebar navigation like System Settings). Changes apply **live**.
 
 1. **General:** launch at login (toggle), show notch on all screens / main display only, show fake notch when idle, menu-bar icon on/off, hover-open delay, close delay, "paused music stays visible for N minutes".
-2. **Appearance:** Style (Classic / Widget, v0.7), then **Themes:** theme list; built-in "Default" (since v0.3 its values are the user's own settings: Liquid Glass, clear variant, glass also when closed, capsule knobs; `Theme()` keeps the v0.2 values as fallbacks for missing keys; editable in place since v0.3, with "Reset to Original"; edits saved as themes/default.json; its Surface can be Solid or Liquid Glass, so there is no separate glass theme) + user themes; create, duplicate, rename, delete; **export/import as JSON**. A theme contains:
+2. **Appearance:** Style (Classic / Widget, v0.7), Show calendar (for the current style, v0.7), then **Themes:** theme list; built-in "Default" (since v0.3 its values are the user's own settings: Liquid Glass, clear variant, glass also when closed, capsule knobs; `Theme()` keeps the v0.2 values as fallbacks for missing keys; editable in place since v0.3, with "Reset to Original"; edits saved as themes/default.json; its Surface can be Solid or Liquid Glass, so there is no separate glass theme) + user themes; create, duplicate, rename, delete; **export/import as JSON**. A theme contains:
    - **Colors:** fallback background, primary text, secondary text, accent, icon color, slider track, slider fill, slider knob, use-artwork-color toggle, artwork intensity, max background brightness.
    - **Corner rounding:** closed bottom radius, cover radius (open), cover radius (closed), button radius. (Top fillet and open bottom radius were removed from Settings in v0.6; themes keep their values.)
    - **Shadow:** on/off, color, opacity, radius, y-offset.
@@ -366,6 +373,7 @@ Brightness sliders must also follow changes made with the keyboard keys: re-read
 | Permission | When asked | If denied |
 |---|---|---|
 | Automation → Spotify | first Spotify script | media area shows "Allow Spotify control" |
+| Calendars and Reminders (v0.7) | "Allow calendar access" in the notch, or switching the calendar on in Settings | the calendar shows a message and a button to System Settings |
 | Notifications | first time a fallback notification is needed (or at first launch from Settings) | alarm still rings; missed-timer notices are lost |
 | None for mouse tracking, CoreAudio, AirDrop, Trash | — | — |
 

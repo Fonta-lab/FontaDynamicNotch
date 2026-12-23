@@ -93,6 +93,8 @@ struct AppSettings: Codable, Equatable, Sendable {
     var hiddenModules: [TopModule] = []
     var openWidth: Double = 640
     var openHeight: Double = 176
+    /// Classic's optional calendar block (in Widget it's one of the widgets).
+    var classicCalendar = false
     // Widget style
     var widgetOrder = NotchWidget.allCases
     var hiddenWidgets: [NotchWidget] = []
@@ -136,6 +138,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         hiddenModules = list(.hiddenModules, d.hiddenModules)
         openWidth = v(.openWidth, d.openWidth)
         openHeight = v(.openHeight, d.openHeight)
+        classicCalendar = v(.classicCalendar, d.classicCalendar)
         widgetOrder = Self.cleaned(list(.widgetOrder, d.widgetOrder), allowed: NotchWidget.allCases)
         hiddenWidgets = list(.hiddenWidgets, d.hiddenWidgets)
         widgetScale = v(.widgetScale, d.widgetScale)
@@ -157,6 +160,17 @@ struct AppSettings: Codable, Equatable, Sendable {
     var visibleWidgets: [NotchWidget] {
         let shown = widgetOrder.filter { !hiddenWidgets.contains($0) }
         return shown.isEmpty ? [widgetOrder.first ?? .media] : shown
+    }
+
+    /// The calendar switch of the current style. In Widget it can't be turned off while it's the only one.
+    var showsCalendar: Bool {
+        get { appStyle == .classic ? classicCalendar : visibleWidgets.contains(.calendar) }
+        set {
+            if appStyle == .classic { classicCalendar = newValue; return }
+            guard newValue || visibleWidgets != [.calendar] else { return }
+            hiddenWidgets.removeAll { $0 == .calendar }
+            if !newValue { hiddenWidgets.append(.calendar) }
+        }
     }
 
     /// Whether the timer/stopwatch panel is on screen (always in Classic).

@@ -166,6 +166,9 @@ struct OpenContentView: View {
         case .timer:
             ToolPanelView(theme: theme, spring: settings.animations.tabSwitch.animation)
                 .popIn(order)
+        case .calendar:
+            CalendarPanelView(theme: theme)
+                .popIn(order)
         }
     }
 
@@ -191,6 +194,10 @@ struct OpenContentView: View {
                         .frame(maxHeight: .infinity)   // same height as the tool panel
                     ToolPanelView(theme: theme, spring: settings.animations.tabSwitch.animation)
                         .frame(width: 172)
+                    if settings.classicCalendar {
+                        CalendarPanelView(theme: theme)
+                            .frame(width: WidgetMetrics.classicCalendarWidth)
+                    }
                 }
                 .transition(.opacity)
             }

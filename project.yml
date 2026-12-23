@@ -27,6 +27,8 @@ targets:
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         LSUIElement: true
         NSAppleEventsUsageDescription: "Used to show and control what's playing in Spotify."
+        NSCalendarsFullAccessUsageDescription: "Shows your events in the notch's calendar."
+        NSRemindersFullAccessUsageDescription: "Shows your reminders in the notch's calendar, and lets you tick them off."
         # Sparkle auto-updates (see RELEASING.md). The public key is safe to publish;
         # the private key lives only in the release Mac's login Keychain.
         SUFeedURL: "https://raw.githubusercontent.com/Fonta-lab/FontaDynamicNotch/main/appcast.xml"
@@ -36,6 +38,8 @@ targets:
       path: App/FontaDynamicNotch.entitlements
       properties:
         com.apple.security.automation.apple-events: true
+        # Events and reminders (EventKit) under the hardened runtime.
+        com.apple.security.personal-information.calendars: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.fonta.dynamicnotch

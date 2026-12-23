@@ -6,7 +6,7 @@ enum AppStyle: String, Codable, CaseIterable, Sendable { case classic, widget }
 
 /// The widgets of the Widget style, in their default order.
 enum NotchWidget: String, Codable, CaseIterable, Identifiable, Sendable {
-    case media, timer
+    case media, timer, calendar
     var id: String { rawValue }
 }
 
@@ -32,10 +32,13 @@ enum WidgetMetrics {
 
     static func width(_ widget: NotchWidget) -> CGFloat {
         switch widget {
-        case .media: 302
+        case .media, .calendar: 302
         case .timer: 155
         }
     }
+
+    /// The optional calendar block of the Classic style.
+    static let classicCalendarWidth: CGFloat = 240
 
     static func rowWidth(_ widgets: [NotchWidget]) -> CGFloat {
         widgets.map(width).reduce(0, +) + gap * CGFloat(max(0, widgets.count - 1))
