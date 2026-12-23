@@ -1,62 +1,72 @@
 # Fonta's Dynamic Notch
 
-🏝️ A "Dynamic Island" for the MacBook notch. Closed, it shows the album cover and animated music bars (or a running timer). Hover it and clear Liquid Glass widgets spring out of the notch, like Control Center, with the album cover growing out of the closed notch. ✨
+🏝️ A "Dynamic Island" for the MacBook notch. Closed, it shows the album cover and animated music bars (or a running timer). Hover it and it springs open with your music, timers and calendar, with the album cover growing out of the closed notch. ✨
 
-
-| 🎵 Music and timer |
+| 🫧 Widget style |
 |---|
-| ![Open notch: floating glass widgets with the music player and a timer](docs/screenshots/home.png) |
+| ![Open notch in Widget style: floating glass widgets with the music player, a timer and the calendar](docs/screenshots/home.png) |
+
+| 🏝️ Classic style, Liquid Glass | ⚫ Classic style, Solid |
+|---|---|
+| ![Open notch in Classic style: one glass panel](docs/screenshots/classic.png) | ![Open notch in Classic style: one black panel](docs/screenshots/solid.png) |
 
 | ⏱️ Stopwatch | 🌙 Closed |
 |---|---|
 | ![Open notch with the stopwatch widget](docs/screenshots/stopwatch.png) | ![Closed notch with the album cover and music bars](docs/screenshots/closed.png) |
 
-*Shown with the built-in Default theme (Liquid Glass, floating widgets) over a colourful background. Song title, artist and cover are blurred.*
+*Shown over a colourful background, with a made-up song and events.*
 
 ## ✨ Features
 
-- 🎵 **Spotify now playing**: an iPhone-style music widget with cover, title, artist, progress bar and playback controls; the background can follow the album cover's colour
+- 🎵 **Music**: cover, title, artist, progress bar and playback controls from **Spotify**, **Apple Music** or **anything your Mac is playing** (YouTube, Netflix, podcasts…); the background can follow the cover's colour
+- 📅 **Calendar**: swipe through the days and see your events and reminders; tick reminders off right in the notch
 - 🔊 **Audio**: system volume, mute and output-device picker
 - 💡 **Brightness**: screen and keyboard backlight sliders (where macOS allows it)
 - ⏲️ **Timers**: set any length right in the notch (scroll or drag a number), up to 3 timers running at once, star the times you use often; alarms, kept across restarts
 - ⏱️ **Stopwatch** with laps; swipe sideways with two fingers to move between timer and stopwatch
 - 📁 **Files tab**: a temporary file shelf, AirDrop and Trash drop zones
-- 🎨 **Fully customizable**: themes (JSON import/export), colors, corner radii, slider and knob style, layout and module order, spring settings for every animation
-- 🫧 **Liquid Glass themes** (macOS 26+): clear glass widgets that float under the notch, with Control Center's bevelled glass edges, following your Mac's light or dark mode
+- 🎨 **Two styles, customizable**: Classic or Widget, with a live preview in Settings; tint, transparency, corners, shadow, sliders, icon sizes, the order of buttons and widgets, and the opening and closing animations
+- 🫧 **Liquid Glass** (macOS 26+): glass with Control Center's bevelled edges, following your Mac's light or dark mode
+- 🔋 **Battery** percentage beside the notch, if you like
 - ♿ **Accessibility**: follows Reduce motion and Reduce transparency; VoiceOver labels on every button
 - 🖥️ Works on external displays too (draws a virtual notch)
 
 ## ⏲️ Timers
 
-The timer lives in the notch's right-hand panel. While it isn't running, hover the hours, minutes or seconds and **scroll**, or **drag** the number up or down. **Click** the hours or minutes to round them (12:37 → 12:00). Press ▶ to start.
+The timer has its own panel or widget. While it isn't running, hover the hours, minutes or seconds and **scroll**, or **drag** the number up or down. **Click** the hours or minutes to round them (12:37 → 12:00). Press ▶ to start.
 
 - ⭐ **Star** a time to keep it as a chip at the top of the panel; click a chip to use that time again.
 - ➕ adds another timer while others run: up to **3 timers** at once, each chip showing its live countdown.
 - 🔔 When a timer ends, the notch opens with an alarm and a big **Stop** button.
 
-## 🎨 Themes
+## 🎵 Music sources
 
-Settings › Appearance lists the built-in **Default** theme plus your own. Default uses Liquid Glass with floating widgets (glass also when closed) and can be edited directly; **Reset to Original** brings back its original look, and **Duplicate** makes a separate copy. Switch its Surface to *Solid* for the classic black notch. Every theme can be exported and imported as JSON.
+Choose where the music comes from in Settings › Media Player:
 
-A theme's **Surface** is either *Solid* or *Liquid Glass*. Glass options:
+- **Spotify** and **Apple Music**: their Mac apps. macOS asks once for permission to control them.
+- **Now Playing**: whatever your Mac is playing, in any app or browser. Buttons the player doesn't support are dimmed. macOS has no official way to do this, so a macOS update could break it; the app then tells you, and the other two sources keep working.
 
-- 🌗 **Glass shade**: Automatic (follows your Mac's light or dark mode, like Control Center), Light or Dark
-- 🫧 **Glass**: Regular (adapts to what's behind) or Clear (more see-through)
-- 🎚️ **Transparency**: a Clear ↔ Tinted slider, like the one in macOS's own Appearance settings
-- 🖌️ **Tint**: none or a colour, with an intensity. With *Use artwork colour* on, the album cover's colour tints the glass instead while music plays (your tint shows only when nothing is playing)
-- 🌗 **Darken for legibility**: a dark layer that keeps text readable over bright windows
-- 🎛️ **Control Center style**: glass panels and buttons with bright bevelled edges, and icons that look pressed into the glass
-- 🪟 **Floating widgets**: no background panel when open; the widgets float under the notch and pop out of it
-- 🌙 **Glass also when closed**: the closed notch is glass too (on in the Default theme); off keeps it black like the real one
+## 📅 Calendar
 
-Corner rounding and shadow apply to the glass too. **Full Liquid Glass requires macOS 26.** On macOS 14 and 15, glass themes fall back to a blurred material.
+Turn it on in Settings › Calendar. macOS asks for access to your calendars and reminders; they stay on your Mac. You can hide single calendars, all-day events and completed reminders.
+
+## 🎨 Styles
+
+Settings › Appearance shows a live preview of the notch while you change it.
+
+- 🏝️ **Classic**: one panel around the notch, *Solid* (black) or *Liquid Glass*
+- 🫧 **Widget**: separate glass widgets that float under the notch. Choose which ones show, and drag them in the preview to reorder them
+- 🪟 **Glass**: Regular or Clear, with a Transparency slider
+- 🖌️ **Tint**: none, a colour, or the album cover's colour, with an intensity
+
+**Real Liquid Glass requires macOS 26.** On macOS 14 and 15 a blurred material is used instead.
 
 ## 💻 Requirements
 
-- 🍎 **macOS 14 Sonoma or later**, on a **Mac with a notch (Apple Silicon)**. Liquid Glass themes need **macOS 26** (blurred material before that)
-- ✅ Tested on macOS 27 (MacBook Air M5) and macOS 15
+- 🍎 **macOS 14 Sonoma or later**, on a **Mac with a notch (Apple Silicon)**. Liquid Glass needs **macOS 26** (blurred material before that)
+- ✅ Tested on macOS 27 (MacBook Air M5)
 - 🛠️ Xcode 26+ and [XcodeGen](https://github.com/yonaskolb/XcodeGen) to build
-- 🎧 Spotify desktop app for the music features
+- 🎧 For music: the Spotify or Music app, or anything that plays sound with Now Playing
 
 ## 📦 Install
 
@@ -79,13 +89,15 @@ open FontaDynamicNotch.xcodeproj
 
 In `project.yml`, change `DEVELOPMENT_TEAM` to your own Apple team ID (a free Personal Team works), or switch signing to automatic in Xcode. Then build and run.
 
-On first launch macOS will ask permission to control Spotify (Automation) and to send notifications.
+macOS will ask permission to control Spotify or Music (Automation), to send notifications and, if you turn on the calendar, to read your calendars and reminders.
 
 ## 📝 Notes
 
-- 🔐 The App Sandbox is off: Spotify scripting, brightness control and trashing files need it.
+- 🔐 The App Sandbox is off: controlling Spotify and Music, Now Playing, brightness control and trashing files need it.
 - 🧩 Brightness and keyboard backlight use private macOS APIs and are hidden automatically when unavailable.
 
 ## 📄 License
 
 [MIT](LICENSE)
+
+Now Playing uses [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter) by Jonas van den Berg and contributors (BSD 3-Clause, see [ThirdParty](ThirdParty/THIRD-PARTY-NOTICES.txt)).
