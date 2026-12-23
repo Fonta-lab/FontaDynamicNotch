@@ -14,6 +14,7 @@ class ScriptedPlayer: MusicPlayer {
     @ObservationIgnored let scripting: PlayerScripting
     @ObservationIgnored private var observers: [(NotificationCenter, NSObjectProtocol)] = []
     @ObservationIgnored private var artworkTrackID: String?
+    @ObservationIgnored private var lastCommand = Date.distantPast
 
     init(app: ScriptedApp) {
         self.app = app
@@ -111,6 +112,18 @@ class ScriptedPlayer: MusicPlayer {
         }
     }
 
+    override func checkPosition() {
+        guard isActive, isPlaying, app.isRunning else { return }
+        let asked = Date()
+        // Right after a click the player may still answer with the old position.
+        guard asked.timeIntervalSince(lastCommand) > 1 else { return }
+        Task {
+            guard case .success(let position?) = await scripting.run(app.readPosition, parse: { $0.descriptorType == typeNull ? nil : $0.doubleValue }),
+                  isActive, isPlaying, lastCommand < asked else { return }
+            syncPosition(position, newState: .playing, sameTrack: true)
+        }
+    }
+
     private func handle(_ result: Result<PlayerSnapshot, PlayerScriptError>) {
         switch result {
         case .success(let snap):
@@ -194,6 +207,7 @@ class ScriptedPlayer: MusicPlayer {
     private func send(_ name: String, cache: Bool = true, refreshAfter: Bool = false) {
         log.notice("command pressed: \(name, privacy: .public)")
         guard app.isRunning else { isRunning = false; return }
+        lastCommand = Date()
         Task {
             let r = await scripting.command("tell application \"\(app.name)\" to \(name)", cache: cache)
             guard isActive else { return }

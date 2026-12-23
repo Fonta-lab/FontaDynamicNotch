@@ -27,13 +27,17 @@ struct MediaPanelView: View {
         .onChange(of: showDevices) { _, open in actions.setCloseBlocker(.outputList, open) }
         .onChange(of: actions.dismissToken) { showDevices = false }
         .onDisappear { actions.setCloseBlocker(.outputList, false) }
-        // Resync with the player every 5 s, only while open and playing (this view only exists while open).
+        // Only while open and playing (this view only exists while open): read everything on opening
+        // and every 5 s, and check the position every second.
         .task(id: music.isPlaying) {
             guard music.isPlaying else { return }
+            music.refresh()
+            var seconds = 0
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(5))
+                try? await Task.sleep(for: .seconds(1))
                 if Task.isCancelled { break }
-                music.refresh()
+                seconds += 1
+                if seconds % 5 == 0 { music.refresh() } else { music.checkPosition() }
             }
         }
     }

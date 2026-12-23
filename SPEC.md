@@ -194,7 +194,7 @@ Chosen in Settings › Media Player (v0.7): **Spotify** (default), **Apple Music
 
 - **Never launch Spotify by accident:** before any script, check `NSRunningApplication.runningApplications(withBundleIdentifier: "com.spotify.client")`. `tell application "Spotify"` would start it otherwise [Certain].
 - **Change events:** observe `DistributedNotificationCenter` notification `com.spotify.client.PlaybackStateChanged` [Likely]. Its `userInfo` carries state, name, artist, track ID, duration and position. On each event, run one script to refresh the full state.
-- **Progress bar:** interpolate locally from `(position, timestamp, isPlaying)`. Resync from Spotify on each event, and every 5 s **only while the notch is open and playing**. No timers when closed. While the same track keeps playing, a reported position within 1 s of the local clock is ignored (the script's answer arrives late, and adopting it nudged the knob backwards every 5 s); seeks, track changes, pause/play are always taken.
+- **Progress bar:** interpolate locally from `(position, timestamp, isPlaying)`. Resync from the player on each event, when the notch opens, and every 5 s **only while the notch is open and playing**; in between, a light script checks just the position every second (v0.7), because restarting a song with the keyboard's "previous" button sends no event. No timers when closed. While the same track keeps playing, a reported position within 1 s of the local clock is ignored (the script's answer arrives late, and adopting it nudged the knob backwards every 5 s); seeks, track changes, pause/play are always taken.
 - Run all AppleScript on **one dedicated serial background queue** (NSAppleScript is not thread-safe). Never block the main thread.
 - Properties to read: `player state`, `player position`, `shuffling`, `repeating`, and from `current track`: `id`, `name`, `artist`, `album`, `duration` (ms), `artwork url`.
 - Commands: `playpause`, `next track`, `previous track`, `set player position to x`, `set shuffling to bool`, `set repeating to bool`.
@@ -211,7 +211,7 @@ Chosen in Settings › Media Player (v0.7): **Spotify** (default), **Apple Music
 - If the helper can't work (a macOS update can break it): "Now Playing isn't working" with "Try Again", in the notch and in Settings. Once per macOS version, when nothing is playing, the adapter's own check tells silence from being blocked.
 
 ### 5.2 Media UI (Home tab)
-- Cover (left, rounded; theme radius).
+- Cover (left, rounded; theme radius). Pictures that aren't square, such as video thumbnails, are shown whole inside the same square (v0.7).
 - Volume row **directly under the real notch, above the song info**: speaker icon (click = mute toggle), system volume slider, output-device button (§6).
 - Song name and artist. Long titles always scroll as a marquee on hover.
 - Progress slider (draggable; seeks on release) with current time on the left and length on the right.

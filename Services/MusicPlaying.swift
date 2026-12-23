@@ -42,7 +42,10 @@ protocol MusicPlaying: AnyObject {
     var artworkColor: RGBColor? { get }
     func can(_ control: MusicControl) -> Bool
     func currentPosition(at date: Date) -> Double
+    /// Reads everything again.
     func refresh()
+    /// Quick check for jumps the player doesn't announce (the keyboard's "previous" restarting a song).
+    func checkPosition()
     func playPause()
     func nextTrack()
     func previousTrack()
@@ -75,6 +78,7 @@ final class SampleMusic: MusicPlaying {
     func can(_ control: MusicControl) -> Bool { true }
     func currentPosition(at date: Date) -> Double { 78 }
     func refresh() {}
+    func checkPosition() {}
     func playPause() {}
     func nextTrack() {}
     func previousTrack() {}

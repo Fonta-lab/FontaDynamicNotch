@@ -165,7 +165,8 @@ private struct ClosedCover: View {
     }
 }
 
-/// Album cover with a placeholder when there is no artwork.
+/// Album cover with a placeholder when there is no artwork. Pictures that aren't square (video
+/// thumbnails) are shown whole, inside the same square.
 struct CoverImage: View {
     /// The closed and open covers share this id, so the cover moves between them.
     static let matchID = "cover"
@@ -175,13 +176,18 @@ struct CoverImage: View {
     var body: some View {
         ZStack {
             if let image {
-                Image(nsImage: image).resizable().interpolation(.high).aspectRatio(contentMode: .fill)
+                let narrow = min(image.size.width, image.size.height) / max(1, image.size.width, image.size.height)
+                let square = narrow > 0.9
+                Image(nsImage: image).resizable().interpolation(.high)
+                    .aspectRatio(square ? 1 : nil, contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: square ? radius : radius * narrow, style: .continuous))
             } else {
                 Rectangle().fill(Color.white.opacity(0.12))
+                    .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
                 Image(systemName: "music.note").foregroundStyle(.white.opacity(0.5))
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)   // always the full square, for the open/close animation
     }
 }
 

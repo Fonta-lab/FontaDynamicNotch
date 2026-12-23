@@ -20,6 +20,8 @@ struct ScriptedApp: Sendable {
     let setShuffle: @Sendable (Bool) -> String
     let setRepeat: @Sendable (Bool) -> String
 
+    var readPosition: String { "tell application \"\(name)\" to player position" }
+
     var isRunning: Bool {
         NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).contains { !$0.isTerminated }
     }

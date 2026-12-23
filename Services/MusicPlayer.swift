@@ -56,6 +56,7 @@ class MusicPlayer: MusicPlaying {
         updatePauseExpiry()
     }
     func refresh() {}
+    func checkPosition() {}
     func playPause() {}
     func nextTrack() {}
     func previousTrack() {}
