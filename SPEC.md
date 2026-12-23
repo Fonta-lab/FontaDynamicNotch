@@ -139,7 +139,7 @@ Do **not** close while:
 
 ```
  ╭─fillet                                                              fillet─╮
- │ [⌂|🗂] [☀︎] [⌨︎☀︎]   ████ real notch ████   [battery] [⚙︎ settings]              │  ← top bar (height = notch height)
+ │         [⌂|🗂] [☀︎] [⌨︎☀︎] ████ real notch ████ [battery] [⚙︎ settings]          │  ← top bar (height = notch height)
  │ ┌──────────┐  🔈━━━━━━━●━━━━━━  [output]         ┌───────────────────────┐ │
  │ │          │  Song name                          │  [chips / name]       │ │
  │ │  COVER   │  Artist                             │    12:34.56           │ │  ← right tool panel
@@ -150,10 +150,10 @@ Do **not** close while:
 ```
 
 - **Two styles (v0.7), Settings › Appearance › Style.** They sit above the theme's Solid/Liquid Glass and decide whether widgets float (the theme file's own `glassButtons` and `floatingWidgets` are kept but no longer used):
-  - **Classic:** one continuous panel, Solid or Liquid Glass, with the classic player layout (volume row on top). With Liquid Glass the open panel has the widgets' bevelled edge along its sides and bottom and their soft shadow; the panels and buttons inside aren't glass, but get the same edge at half strength. The panel on the right always shows the timer/stopwatch.
+  - **Classic:** one continuous panel, Solid or Liquid Glass, with the classic player layout (volume row on top). With Liquid Glass the open panel has the widgets' bevelled edge along its sides and bottom and their soft shadow; the Files tab's drop zones and filled buttons aren't glass, but get the same edge at half strength. The timer/stopwatch and the calendar have no box of their own: like the player, they sit directly on the panel, and the timer's buttons are plain icons (v0.7, user request). The panel on the right always shows the timer/stopwatch.
   - **Widget:** always Liquid Glass; separate floating widgets, see "Widget style" below.
   - **First launch of v0.7** (once, `SettingsStore.convertStyleIfNeeded`): new installs get Classic; people whose notch showed floating widgets in v0.6 get Widget; everyone else gets Classic with their Solid or Liquid Glass.
-- Classic default open size: **518 × 176 pt** including the top bar, without the calendar (v0.7, user request: the player is then 302 pt wide, like the media widget; a saved 640, the old default, becomes 518 and other widths are kept). When there's no room for a brightness slider before the notch, it opens on the left of its icon and Home/Files slides away meanwhile. Before: 640 × 176 (the user's own setting, made the default in v0.6; 604 × 176 in v0.4–0.5, 600 × 190 before). Configurable.
+- Classic default open size: **518 × 176 pt** including the top bar, without the calendar (v0.7, user request: the player is then 302 pt wide, like the media widget; a saved 640, the old default, becomes 518 and other widths are kept). Before: 640 × 176 (the user's own setting, made the default in v0.6; 604 × 176 in v0.4–0.5, 600 × 190 before). Configurable.
 - **Widget style (v0.7), sizes at 100 %:** media player 302 × 144, timer/stopwatch 155 × 144, 12 pt apart, 16 pt side margins, 8 pt above and below; default order media, timer/stopwatch, calendar (302 × 144). All three: 783 pt, 815 with the margins. All widgets have the same 26 pt continuous corners. The row is centred under the notch. One size scale (85–125 %) resizes everything; it is reduced by itself on a screen too narrow for the row, and the pills never get taller than the notch.
   - The top-bar pills sit 8 pt from the notch on each side, wherever the widgets are, and grow away from it (the brightness slider opens on the left of its icon).
   - The Files tab and the ringing alarm replace the row; they are never narrower than media + timer.
@@ -166,6 +166,7 @@ Do **not** close while:
 - Top corners have **outward concave fillets** that merge into the menu bar (as in the drawing). Bottom corners are rounded: 26 pt by default since v0.7, like the widgets (before, 5 pt without a slider; a saved 5 becomes 26, other values are kept).
 - **Top bar left group** (left of the real notch), default order: Home/Files toggle (Boring-Notch style pair of icons), Screen brightness, Keyboard brightness.
 - **Top bar right group** (right of the real notch), since v0.7: Battery (percentage and icon; off by default, also for people updating) and Open Settings (on). The battery follows macOS's power notifications, never polls, and hides on Macs without one. (Before v0.7: Timer and Stopwatch selectors, replaced by the swipe and the dots.)
+- **Both groups sit 8 pt from the notch in both styles** (v0.7, user request; before, Classic had them at the ends of the panel). Brightness sliders open on the left of their icon; in Classic, Home/Files slides out of sight meanwhile if there's no room.
 - Both groups are reorderable and individually hideable in Settings (§10).
 - **Timer/stopwatch pages (v0.7):** a sideways two-finger swipe moves between timer and stopwatch: the page follows the fingers, then snaps; one page per swipe, momentum ignored. Each gesture is locked to one direction from its first 4 pt (`SwipeRouter`, which sees the panel's scroll events before any view), so vertical scrolling still changes the digits and scrolls the laps. Two clickable page dots do the same.
 - **Right tool panel on open:** the running timer/stopwatch if any (same priority as §4.1), otherwise the last tool used.

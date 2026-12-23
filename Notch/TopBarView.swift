@@ -15,30 +15,36 @@ struct TopBarView: View {
         .frame(height: model.geometry.notchRect.height)
     }
 
-    /// One group at each end of the panel.
+    /// Right beside the notch, as in Widget but without pills. An open slider pushes the buttons on its
+    /// left (usually Home/Files) towards the panel's edge, where they slide out of sight.
     private var classicBar: some View {
         let g = model.geometry
         let side = max(0, (g.openRect.width - g.notchRect.width) / 2)
         return HStack(spacing: 0) {
             leftGroup
-                // Anchored at its right end when a slider opens to the left: the icons stay under the
-                // mouse and Home/Files slides out of the panel meanwhile.
-                .frame(width: slidersOpenLeft ? leftGroupWidth : nil, alignment: .trailing)
-                .padding(.leading, Spacing.l)
-                .frame(width: side, alignment: .leading)
-            Spacer(minLength: 0)   // the real notch
+                .fixedSize()
+                .padding(.trailing, Spacing.s)
+                .frame(width: side, height: g.notchRect.height, alignment: .trailing)
+                .mask {   // what slides out fades instead of being cut
+                    HStack(spacing: 0) {
+                        LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing).frame(width: Spacing.l)
+                        Color.black
+                    }
+                }
+            Color.clear.frame(width: g.notchRect.width, height: 1)   // the real notch
             rightGroup
-                .padding(.trailing, Spacing.l)
-                .frame(width: side, alignment: .trailing)
+                .fixedSize()
+                .padding(.leading, Spacing.s)
+                .frame(width: side, alignment: .leading)
         }
     }
 
-    /// Classic: too narrow for a brightness slider between its icon and the notch.
-    private var slidersOpenLeft: Bool {
+    /// With Home/Files first there's always room. In another order the slider may have to be shorter.
+    private var sliderWidth: CGFloat {
+        guard model.style == .classic, leftModules.first != .homeFiles else { return 64 }
         let g = model.geometry
-        let room = (g.openRect.width - g.notchRect.width) / 2 - Spacing.l
-        return model.style == .classic && leftModules.first == .homeFiles
-            && room < leftGroupWidth + BrightnessControl.expansion
+        let room = (g.openRect.width - g.notchRect.width) / 2 - Spacing.s * 2
+        return min(64, max(24, room - leftGroupWidth - BrightnessControl.gaps))
     }
 
     /// The left group with no slider open.
@@ -130,9 +136,9 @@ struct TopBarView: View {
             TabSwitchView(selected: model.tab, theme: scaledTheme, onSelect: onSelectTab)
                 .padding(.trailing, Spacing.xs)
         case .screenBrightness:
-            BrightnessControl(kind: .screen, theme: scaledTheme, spring: spring, opensLeft: slidersOpenLeft)
+            BrightnessControl(kind: .screen, theme: scaledTheme, spring: spring, sliderWidth: sliderWidth)
         case .keyboardBrightness:
-            BrightnessControl(kind: .keyboard, theme: scaledTheme, spring: spring, opensLeft: slidersOpenLeft)
+            BrightnessControl(kind: .keyboard, theme: scaledTheme, spring: spring, sliderWidth: sliderWidth)
         default:
             EmptyView()
         }

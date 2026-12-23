@@ -41,7 +41,7 @@ struct ToolPanelView: View {
                     if i == page || moving {
                         toolView(tool)
                             .padding(.horizontal, side)
-                            .padding(.top, side)
+                            .padding(.top, floating ? side : Spacing.xs)
                             .padding(.bottom, bottomSpace)
                             .frame(width: geo.size.width, height: geo.size.height)
                             .offset(x: CGFloat(i) * geo.size.width)
@@ -57,15 +57,18 @@ struct ToolPanelView: View {
         .overlay(alignment: .bottom) {
             PageDots(theme: theme, page: page).frame(height: bottomSpace)
         }
-        .background { NotchPanelBackground(shape: shape, tint: theme.primaryText) }
+        // In Classic it sits directly on the panel, like the player.
+        .background { if floating { NotchPanelBackground(shape: shape, tint: theme.primaryText) } }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = max(1, $0) }
         .contentShape(shape)
         .onSidewaysSwipe { swipe($0) }
         .onChange(of: tools.selected) { _, tool in settle(on: Self.index(tool)) }
     }
 
-    /// Under the buttons, where the page dots sit.
-    private var bottomSpace: CGFloat { (floating ? 15 : 12) * k }
+    /// Under the buttons, where the page dots sit. In Classic they're in the notch's own
+    /// margin, so the buttons line up with the player's.
+    static let classicOverhang: CGFloat = 8
+    private var bottomSpace: CGFloat { floating ? 15 * k : 4 + Self.classicOverhang }
 
     @ViewBuilder private func toolView(_ tool: Tool) -> some View {
         switch tool {

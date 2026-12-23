@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The calendar: month and day disc on top, the selected day's events and reminders scrolling
-/// underneath. Used as a widget and as Classic's optional block; it brings its own background.
+/// underneath. Used as a widget and as Classic's optional block; as a widget it brings its own background.
 struct CalendarPanelView: View {
     let theme: Theme
     private var store: CalendarStore { .shared }
@@ -23,10 +23,10 @@ struct CalendarPanelView: View {
             }
         }
         .padding(.horizontal, (floating ? 13 : Spacing.s) * k)
-        .padding(.top, (floating ? 11 : Spacing.s) * k)
+        .padding(.top, (floating ? 11 : Spacing.xs) * k)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipShape(shape)
-        .background { NotchPanelBackground(shape: shape, tint: theme.primaryText) }
+        .background { if floating { NotchPanelBackground(shape: shape, tint: theme.primaryText) } }
         .contentShape(shape)
         .onAppear { store.appeared() }
         .onDisappear { store.disappeared() }

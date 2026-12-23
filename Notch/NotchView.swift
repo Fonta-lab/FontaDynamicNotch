@@ -213,6 +213,7 @@ struct OpenContentView: View {
                         .frame(maxHeight: .infinity)   // same height as the tool panel
                     ToolPanelView(theme: theme, spring: settings.animations.tabSwitch.animation)
                         .frame(width: WidgetMetrics.classicToolWidth)
+                        .padding(.bottom, -ToolPanelView.classicOverhang)
                     if settings.classicCalendar {
                         CalendarPanelView(theme: theme)
                             .frame(width: WidgetMetrics.classicCalendarWidth)
