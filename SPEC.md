@@ -312,6 +312,8 @@ Also configurable: hover-open delay (default 0.08 s since v0.6) and close delay 
 
 ## 10. Settings window
 
+The window opens at 820 × 680 pt and can't be made smaller than 720 × 572 pt (v0.7).
+
 A macOS-style window (SwiftUI, sidebar navigation like System Settings). Changes apply **live**.
 
 1. **General:** launch at login (toggle), show notch on all screens / main display only, show fake notch when idle, menu-bar icon on/off, "paused music stays visible for N minutes".

@@ -16,9 +16,9 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
             w.title = "Fonta's Dynamic Notch"
             w.titlebarAppearsTransparent = true
             w.toolbarStyle = .unified
-            w.contentViewController = NSHostingController(rootView: SettingsView())
+            // The minimum size has to be on the content: SwiftUI overwrites the window's own.
+            w.contentViewController = NSHostingController(rootView: SettingsView().frame(minWidth: 720, minHeight: 520))
             w.setContentSize(NSSize(width: 820, height: 680))
-            w.minSize = NSSize(width: 720, height: 520)
             w.isReleasedWhenClosed = false
             w.delegate = self
             w.center()
