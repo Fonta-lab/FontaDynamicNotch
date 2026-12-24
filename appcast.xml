@@ -3,6 +3,38 @@
     <channel>
         <title>FontaDynamicNotch</title>
         <item>
+            <title>0.7.1</title>
+            <pubDate>Thu, 24 Dec 2026 13:50:30 +0100</pubDate>
+            <link>https://github.com/Fonta-lab/FontaDynamicNotch</link>
+            <sparkle:version>8</sparkle:version>
+            <sparkle:shortVersionString>0.7.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <description sparkle:format="markdown"><![CDATA[## 🐛 Bug fixes
+
+- 🫧 **Clean glass in the Widget style.** A vertical line no longer shows up behind the music player when you move the mouse over it.
+- 💿 **The album cover opens smoothly.** In the Widget style it now glides straight into place, instead of sliding a little too far and coming back.
+
+Your settings, sounds, timers and starred times are kept.
+
+## 💻 Requirements
+
+- A Mac with a notch: MacBook Pro 14"/16" (2021 or later) or MacBook Air M2 or later
+- macOS 14 Sonoma or later. Liquid Glass needs macOS 26 or later (older versions use a blurred material)
+
+## 📦 Install
+
+Already on 0.5 or later? The app updates itself: you'll see the update window, or choose **Check for Updates…** from the menu-bar icon.
+
+New install:
+
+1. Download **FontaDynamicNotch-0.7.1.zip** below and unzip it.
+2. Drag the app into **Applications**.
+3. The first time, macOS may say it can't check the app: open **System Settings → Privacy & Security** and click **Open Anyway**.
+]]></description>
+            <enclosure url="https://github.com/Fonta-lab/FontaDynamicNotch/releases/download/v0.7.1/FontaDynamicNotch-0.7.1.zip" length="2778092" type="application/octet-stream" sparkle:edSignature="+zW7qrNS1NxizPqjOpMsT1u1XePA2bXzri/MXaFe5gfnm1VjwL0Dh8/AiNgUxiARvRZZBiAeHUWcDz6VmJLKDw=="/>
+        </item>
+        <item>
             <title>0.7</title>
             <pubDate>Wed, 23 Dec 2026 13:24:29 +0100</pubDate>
             <link>https://github.com/Fonta-lab/FontaDynamicNotch</link>
@@ -89,40 +121,6 @@ New install:
 3. The first time, macOS may say it can't check the app: open **System Settings → Privacy & Security** and click **Open Anyway**.
 ]]></description>
             <enclosure url="https://github.com/Fonta-lab/FontaDynamicNotch/releases/download/v0.6/FontaDynamicNotch-0.6.zip" length="2347000" type="application/octet-stream" sparkle:edSignature="z0Mz6yl2ffBocrURgf4zb5D6ZaKAz07kJhUVZ4uhUobOdM+lali3u6gOZq7dxaEnanBfSsobT67a4k9q/XH4Cw=="/>
-        </item>
-        <item>
-            <title>0.5</title>
-            <pubDate>Thu, 17 Dec 2026 14:41:42 +0100</pubDate>
-            <link>https://github.com/Fonta-lab/FontaDynamicNotch</link>
-            <sparkle:version>5</sparkle:version>
-            <sparkle:shortVersionString>0.5</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <description sparkle:format="markdown"><![CDATA[## ✨ What's new
-
-- **Automatic updates.** From this version on, the app updates itself: when a new version comes out, a window shows what's new and installs it with one click. No more downloading zips.
-- **Check for Updates…** in the menu-bar menu (and when you right-click the open notch).
-- New **Updates** section in Settings → General: turn automatic checks on or off, see your version, or check by hand.
-
-Your settings, themes, sounds and timers are kept across updates.
-
-## 💻 Requirements
-
-- A Mac with a notch: MacBook Pro 14"/16" (2021 or later) or MacBook Air M2 or later
-- macOS 14 Sonoma or later
-
-## 📦 Install
-
-This version has to be installed by hand once, because older versions can't update themselves:
-
-1. Quit Fonta's Dynamic Notch (menu-bar icon → Quit).
-2. Download **FontaDynamicNotch-0.5.zip** below and unzip it.
-3. Drag the app into **Applications**, replacing the old one.
-4. The first time, macOS may say it can't check the app: open **System Settings → Privacy & Security** and click **Open Anyway**.
-
-From now on, updates arrive by themselves.
-]]></description>
-            <enclosure url="https://github.com/Fonta-lab/FontaDynamicNotch/releases/download/v0.5/FontaDynamicNotch-0.5.zip" length="2277464" type="application/octet-stream" sparkle:edSignature="tD7i34z0PWljeWjOaM/VnzxM4ZsS4QSIGNF8LPWjOPxipWIKuv5ckdR/cHQGvMKcgvSNbb5BAr+WPvClTJSqBg=="/>
         </item>
     </channel>
 </rss>
