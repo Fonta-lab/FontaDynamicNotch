@@ -26,6 +26,10 @@ struct NotchView: View {
         let shape = NotchShape(left: left, right: right, height: height, topRadius: topR, bottomRadius: bottomR)
 
         ZStack(alignment: .topLeading) {
+            if open, floating, surface == .glass, !model.isPreview {
+                GlassRedraw().frame(width: g.panelFrame.width, height: g.panelFrame.height)
+                    .accessibilityHidden(true)
+            }
             // Shadow + black/artwork background, or Liquid Glass (Theme.surfaceStyle).
             NotchSurfaceView(shape: shape, theme: t, isOpen: open,
                              artwork: music.isMusicActive ? music.artworkColor : nil)

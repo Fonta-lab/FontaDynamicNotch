@@ -99,11 +99,21 @@ struct ClosedTimeView: View {
 /// Links the closed and open covers so the cover moves between them (not with Reduce Motion).
 struct CoverMatch: ViewModifier {
     let namespace: Namespace.ID
+    /// Opening the Widget style, the cover lands without the Open spring's bounce: it travels much
+    /// further than anything else, so the bounce made it slide past its place and back (v0.7.1).
+    var landsStill = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         if reduceMotion {
             content
+        } else if landsStill {
+            // Only the move: the paused cover's own shrink keeps its spring.
+            content.transaction {
+                if $0.animation != nil { $0.animation = SettingsStore.shared.settings.animations.open.settled.animation }
+            } body: {
+                $0.matchedGeometryEffect(id: CoverImage.matchID, in: namespace)
+            }
         } else {
             content.matchedGeometryEffect(id: CoverImage.matchID, in: namespace)
         }
@@ -127,6 +137,7 @@ struct OpenCover: View {
     let namespace: Namespace.ID
     @Environment(\.notchMusic) private var previewMusic
     private var music: any MusicPlaying { previewMusic ?? MusicHub.shared.current }
+    @Environment(\.notchFloating) private var floating
     @State private var shrunk = false
 
     var body: some View {
@@ -134,7 +145,7 @@ struct OpenCover: View {
         let paused = hasTrack && !music.isPlaying
         CoverImage(image: hasTrack ? music.artwork : nil, radius: radius)
             .scaleEffect(shrunk ? PausedCover.scale : 1)
-            .modifier(CoverMatch(namespace: namespace))
+            .modifier(CoverMatch(namespace: namespace, landsStill: floating))
             .frame(width: side, height: side)
             .onAppear { if paused { set(true) } }
             .onChange(of: paused) { _, on in set(on) }

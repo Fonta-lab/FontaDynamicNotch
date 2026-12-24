@@ -307,7 +307,7 @@ Modelled on Boring Notch's shelf.
 
 ## 9. Animations
 
-All springs use SwiftUI springs. Since v0.6 Settings shows only **Open** and **Close**, each with `duration`, `bounce` and "Reset to default" (the advanced editor and the preview were removed at the user's request). The other springs keep their values without settings. Open and Close drive the shape, the cover and (with floating widgets) the widgets.
+All springs use SwiftUI springs. Since v0.6 Settings shows only **Open** and **Close**, each with `duration`, `bounce` and "Reset to default" (the advanced editor and the preview were removed at the user's request). The other springs keep their values without settings. Open and Close drive the shape, the cover and (with floating widgets) the widgets. In Widget the cover opens at the Open speed but without its bounce (v0.7.1): it travels the furthest, so the bounce looked like a twitch.
 
 | Animation | Default (response / damping); since v0.6 the user's own tuning |
 |---|---|
@@ -371,7 +371,7 @@ Decoding must tolerate missing keys (defaults) and skip unknown names in saved l
 
 - **Idle (closed, nothing playing):** ~0% CPU. Only event monitors and notification observers are active; no timers.
 - **Closed + music playing:** bars at ≤ 30 fps only while visible; closed time at 1 Hz.
-- **Open:** progress interpolation and stopwatch at ≤ 30 Hz.
+- **Open:** progress interpolation and stopwatch at ≤ 30 Hz. In Widget with Liquid Glass the whole panel is redrawn on every frame while open (`GlassRedraw`, v0.7.1): without it the glass shows a vertical line where macOS redrew only a part. Nothing runs when closed.
 - Memory: aim for < 100 MB [Guess]. Artwork cache capped (§5.1).
 - Verify with Instruments (Time Profiler, Allocations, Energy) in M10.
 

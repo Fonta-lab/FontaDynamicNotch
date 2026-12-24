@@ -24,6 +24,12 @@ struct SpringSetting: Codable, Equatable, Sendable {
         if Motion.reduceMotion { return Motion.reducedFade }
         return .spring(response: response, dampingFraction: dampingFraction, blendDuration: blendDuration)
     }
+
+    /// The same speed without a visible bounce. 0.92 goes past the end by less than 0.1 %, and arrives
+    /// sooner than 1, which creeps over the last few points.
+    var settled: SpringSetting {
+        SpringSetting(response: response, dampingFraction: max(0.92, dampingFraction), blendDuration: blendDuration)
+    }
 }
 
 /// The separate springs from SPEC §9. Defaults are the user's own tuning (v0.4).
